@@ -23,7 +23,19 @@ class Show(IPuzzleManager puzzleManager, AoCLogic aocLogic, IInputOutputService 
 
     public override async Task<int> ExecuteAsync(PuzzleKey key, Settings options, CancellationToken ct)
     {
-        var puzzle = await puzzleManager.SyncPuzzle(key);
+        var puzzle = await puzzleManager.GetPuzzle(key);
+
+        if (puzzle == null)
+        {
+            io.WriteLine($"Puzzle for {key.Year} Day {key.Day} not found. Use sync to update.");
+            return 1;
+        }
+
+        if (string.IsNullOrEmpty(puzzle.Html))
+        {
+            io.WriteLine($"Puzzle for {key.Year} Day {key.Day} has no content. Use sync to update.");
+            return 1;
+        }
 
         if (options.Format == "md")
         {
