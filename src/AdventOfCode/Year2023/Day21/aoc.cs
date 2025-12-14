@@ -59,11 +59,19 @@ public class AoC202321
     {
         Dictionary<Coordinate, ISet<Coordinate>> cache = [];
         HashSet<Coordinate> heads = [start];
+        HashSet<Coordinate> next = [];
+        
         for (var i = 1; i <= steps.Max(); i++)
         {
-            var next = (from pos in heads
-                        from n in GetNeighbours(pos, cache)
-                        select n).ToHashSet();
+            next.Clear();
+            
+            foreach (var pos in heads)
+            {
+                foreach (var n in GetNeighbours(pos, cache))
+                {
+                    next.Add(n);
+                }
+            }
 
             if (steps.Contains(i))
             {

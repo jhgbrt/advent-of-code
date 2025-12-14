@@ -1,18 +1,114 @@
 using System.Security.Cryptography;
+using System.Collections.Concurrent;
 
 namespace AdventOfCode.Year2016.Day05;
 
 public class AoC201605
 {
     public static string input = "ugkcyxxp";
+    
+    private (string, string)? _cache;
 
-    public object Part1() => new Cracker().GeneratePassword1(input, 8);
-    public object Part2() => new Cracker().GeneratePassword2(input, 8);
+    public object Part1() 
+    {
+        _cache ??= new Cracker().GenerateBothPasswords(input, 8);
+        return _cache.Value.Item1;
+    }
+    
+    public object Part2() 
+    {
+        _cache ??= new Cracker().GenerateBothPasswords(input, 8);
+        return _cache.Value.Item2;
+    }
 }
 
 class Cracker
 {
     public bool StartsWith5Zeroes(ReadOnlySpan<byte> hash) => hash[0] == 0 && hash[1] == 0 && hash[2] < 16;
+
+    internal (string, string) GenerateBothPasswords(string input, int length)
+    {
+        var dooridBytes = Encoding.ASCII.GetBytes(input);
+        
+        // Collect all valid hashes in parallel
+        var validHashes = new ConcurrentBag<(int index, byte pos, byte val)>();
+        int batchSize = 100000;
+        int currentBatch = 0;
+        
+        // Keep searching until we have enough for both parts
+        while (true)
+        {
+            int startIndex = currentBatch * batchSize;
+            int endIndex = startIndex + batchSize;
+            
+            Parallel.For(startIndex, endIndex, () => (new byte[dooridBytes.Length + 10], new byte[16]),
+                (i, state, local) =>
+                {
+                    var (buffer, hash) = local;
+                    dooridBytes.CopyTo(buffer, 0);
+                    
+                    int numLen = WriteInt(buffer.AsSpan(dooridBytes.Length), i);
+                    MD5.TryHashData(buffer.AsSpan(0, dooridBytes.Length + numLen), hash, out _);
+                    
+                    if (StartsWith5Zeroes(hash))
+                    {
+                        validHashes.Add((i, hash[2], (byte)(hash[3] >> 4)));
+                    }
+                    
+                    return local;
+                },
+                _ => { });
+            
+            // Check if we have enough results - avoid repeated sorting
+            if (validHashes.Count < 8)
+            {
+                currentBatch++;
+                continue;
+            }
+            
+            var sorted = validHashes.OrderBy(x => x.index).ToList();
+            
+            // Check Part 2: need all 8 positions filled
+            var positions = new bool[8];
+            int filled = 0;
+            foreach (var item in sorted)
+            {
+                byte pos = item.pos;
+                if (pos < 8 && !positions[pos])
+                {
+                    positions[pos] = true;
+                    filled++;
+                    if (filled == 8) break;
+                }
+            }
+            
+            if (filled == 8)
+            {
+                // Build results
+                var result1 = new char[length];
+                var result2 = new char[length];
+                Array.Fill(result2, '_');
+                
+                int found1 = 0;
+                foreach (var item in sorted)
+                {
+                    if (found1 < length)
+                    {
+                        result1[found1++] = GetHexChar(item.pos);
+                    }
+                    
+                    if (item.pos < 8 && result2[item.pos] == '_')
+                    {
+                        result2[item.pos] = GetHexChar(item.val);
+                    }
+                }
+                
+                return (new string(result1), new string(result2));
+            }
+            
+            currentBatch++;
+        }
+    }
 
     internal string GeneratePassword1(string input, int length)
     {

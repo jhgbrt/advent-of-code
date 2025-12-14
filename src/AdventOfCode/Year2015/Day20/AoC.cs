@@ -9,49 +9,47 @@ public class AoC201520
 
     public static int Part1Impl()
     {
-        var result = from house in Enumerable.Range(1, input)
-                     let presents = (
-                         from elve in Factors(house)
-                         where house % elve == 0
-                         select elve * 10
-                     ).Sum()
-                     where presents >= input
-                     select (house, presents);
-        return result.First(x => x.presents >= input).house;
-    }
-    public static int Part2Impl()
-    {
-        var deliverycount = new Dictionary<int, int>();
-        foreach (int house in Enumerable.Range(1, input))
+        // Use sieve approach: for each elf, add presents to houses they visit
+        int limit = input / 10; // Upper bound estimate
+        int[] presents = new int[limit];
+        
+        for (int elf = 1; elf < limit; elf++)
         {
-            int presents = 0;
-            foreach (var elve in Factors(house))
+            for (int house = elf; house < limit; house += elf)
             {
-                if (!deliverycount.ContainsKey(elve))
-                    deliverycount[elve] = 1;
-                else if (deliverycount[elve] <= 50)
-                    deliverycount[elve]++;
-                if (deliverycount[elve] <= 50)
-                    presents += elve * 11;
+                presents[house] += elf * 10;
             }
-            if (presents > input)
+        }
+        
+        for (int house = 1; house < limit; house++)
+        {
+            if (presents[house] >= input)
                 return house;
         }
         return 0;
     }
-
-    static IEnumerable<int> Factors(int n)
+    
+    public static int Part2Impl()
     {
-        for (int i = 1; i <= Math.Sqrt(n); i++)
+        // Use sieve approach with 50-house limit per elf
+        int limit = input / 11; // Upper bound estimate
+        int[] presents = new int[limit];
+        
+        for (int elf = 1; elf < limit; elf++)
         {
-            if (n % i == 0)
+            int visited = 0;
+            for (int house = elf; house < limit && visited < 50; house += elf)
             {
-                yield return i;
-                if (i != n / i)
-                {
-                    yield return n / i;
-                }
+                presents[house] += elf * 11;
+                visited++;
             }
         }
+        
+        for (int house = 1; house < limit; house++)
+        {
+            if (presents[house] >= input)
+                return house;
+        }
+        return 0;
     }
 }

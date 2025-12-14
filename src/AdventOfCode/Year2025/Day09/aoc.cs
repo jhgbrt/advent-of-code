@@ -131,7 +131,7 @@ record struct Polygon(Coordinate[] Corners)
     public HashSet<Edge> Edges
     {
         get {
-            return field ??= [.. GetEdges().OrderByDescending(e => e.Length)];
+            return field ??= [.. GetEdges()];
         }
     }
 
@@ -240,20 +240,17 @@ public class AoC202509(string[] input)
     public long Part2()
     {
         var polygon = new Polygon(coordinates);
-        var rectangles = (
+        
+        var rectangles = 
             from i in Range(0, coordinates.Length)
             from j in Range(i + 1, coordinates.Length - i - 1)
             let rectangle = Rectangle.FromCoordinates(coordinates[i], coordinates[j])
             orderby rectangle.Area descending
-            select rectangle
-            ).ToArray();
+            select rectangle;
 
-        return (
-            from rectangle in rectangles
-            where polygon.IsValid(rectangle)
-            select rectangle
-            ).First().Area;
-
+        return rectangles
+            .First(rectangle => polygon.IsValid(rectangle))
+            .Area;
     }
 
 }
