@@ -33,26 +33,49 @@ public class AoC202323
             );
 
         var edgesbysource = graph.Edges.ToLookup(x => x.from);
+        
+        // Create a node index mapping for bit manipulation
+        var nodeList = graph.Nodes.ToList();
+        var nodeIndex = nodeList.Select((n, i) => (n, i)).ToDictionary(x => x.n, x => x.i);
+        var startIdx = nodeIndex[start];
+        var goalIdx = nodeIndex[goal];
 
-        return LongestPath(start, goal, [], edgesbysource) ?? 0;
+        return LongestPathIterative(startIdx, goalIdx, nodeIndex, edgesbysource, nodeList.Count);
     }
 
-    int? LongestPath(Coordinate node, Coordinate goal, ImmutableHashSet<Coordinate> visited, ILookup<Coordinate, Edge<Coordinate>> graph)
+    int LongestPathIterative(int startIdx, int goalIdx, Dictionary<Coordinate, int> nodeIndex, 
+        ILookup<Coordinate, Edge<Coordinate>> graph, int nodeCount)
     {
-        if (node == goal)
+        var stack = new Stack<(int nodeIdx, long visitedMask, int distance)>();
+        var nodeList = nodeIndex.ToDictionary(kv => kv.Value, kv => kv.Key);
+        stack.Push((startIdx, 1L << startIdx, 0));
+        
+        int maxDistance = 0;
+
+        while (stack.Count > 0)
         {
-            return 0;
-        }
-        else if (visited.Contains(node))
-        {
-            // cycle -> no path
-            return null;
+            var (nodeIdx, visitedMask, distance) = stack.Pop();
+            var node = nodeList[nodeIdx];
+
+            if (nodeIdx == goalIdx)
+            {
+                maxDistance = Math.Max(maxDistance, distance);
+                continue;
+            }
+
+            foreach (var edge in graph[node])
+            {
+                var toIdx = nodeIndex[edge.to];
+                var toBit = 1L << toIdx;
+                
+                if ((visitedMask & toBit) == 0)
+                {
+                    stack.Push((toIdx, visitedMask | toBit, distance + edge.distance));
+                }
+            }
         }
 
-        return (
-            from source in graph[node]
-            select source.distance + LongestPath(source.to, goal, visited.Add(node), graph)
-        ).Max();
+        return maxDistance;
     }
 
     Graph<Coordinate> ToGraph(Grid map)
@@ -62,55 +85,68 @@ public class AoC202323
             orderby pos.y, pos.x
             where map[pos] != '#' && map.Neighbours(pos).Count(d => map[d] != '#') is not 2
             select pos
-        ).ToArray();
+        ).ToHashSet();
 
-        var edges = (
-            from l in nodes
-            from r in nodes
-            where l != r
-            let distance = Distance(map, l, r)
-            where distance.HasValue
-            select new Edge<Coordinate>(l, r, distance.Value)
-        ).ToImmutableArray();
+        var edges = new List<Edge<Coordinate>>();
 
-        return new(edges);
-    }
-
-    int? Distance(Grid grid, Coordinate from, Coordinate to)
-    {
-        var q = new Queue<(Coordinate, int)>();
-        q.Enqueue((from, 0));
-
-        var visited = new HashSet<Coordinate> {  };
-        while (q.Any())
+        // For each node, explore its neighbors to find connected nodes
+        foreach (var node in nodes)
         {
-            var (p, dist) = q.Dequeue();
-            visited.Add(p);
-            var neighbours = grid[p] switch
+            var visited = new HashSet<Coordinate> { node };
+            var queue = new Queue<(Coordinate pos, int distance)>();
+            
+            // Get initial neighbors
+            var initialNeighbours = map[node] switch
             {
-                '>' => [p with { x = p.x + 1 }],
-                '<' => [p with { x = p.x - 1 }],
-                '^' => [p with { y = p.y - 1 }],
-                'v' => [p with { y = p.y + 1 }],
-                '.' => grid.Neighbours(p).Where(p => grid[p] != '#'),
-                '#' => []
+                '>' => [node with { x = node.x + 1 }],
+                '<' => [node with { x = node.x - 1 }],
+                '^' => [node with { y = node.y - 1 }],
+                'v' => [node with { y = node.y + 1 }],
+                '.' => map.Neighbours(node).Where(p => map[p] != '#'),
+                _ => []
             };
 
-            foreach (var n in neighbours)
+            foreach (var n in initialNeighbours)
             {
-                if (n == to)
+                if (map[n] != '#')
+                    queue.Enqueue((n, 1));
+            }
+
+            while (queue.Count > 0)
+            {
+                var (pos, dist) = queue.Dequeue();
+                
+                if (!visited.Add(pos)) continue;
+
+                // If we found another node, add the edge
+                if (nodes.Contains(pos))
                 {
-                    return dist + 1;
+                    edges.Add(new Edge<Coordinate>(node, pos, dist));
+                    continue;
                 }
-                else if (grid.Neighbours(n).Count(m => grid[m] != '#') == 2 && !visited.Contains(n))
+
+                // Otherwise, keep exploring (this is a corridor)
+                var neighbours = map[pos] switch
                 {
-                    q.Enqueue((n, dist + 1));
+                    '>' => [pos with { x = pos.x + 1 }],
+                    '<' => [pos with { x = pos.x - 1 }],
+                    '^' => [pos with { y = pos.y - 1 }],
+                    'v' => [pos with { y = pos.y + 1 }],
+                    '.' => map.Neighbours(pos).Where(p => map[p] != '#'),
+                    _ => []
+                };
+
+                foreach (var n in neighbours)
+                {
+                    if (!visited.Contains(n) && map[n] != '#')
+                    {
+                        queue.Enqueue((n, dist + 1));
+                    }
                 }
             }
         }
 
-        // not connected
-        return null;
+        return new(edges.ToImmutableArray());
     }
 
 }

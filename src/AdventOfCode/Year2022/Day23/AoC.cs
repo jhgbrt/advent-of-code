@@ -8,104 +8,141 @@ public class AoC202223
     static string[] sample = Read.SampleLines();
     static string[] input = Read.InputLines();
     static string[] theinput = usesample ? sample : input;
-    public object Part1() => Grid.Parse(theinput).DoMoves(10).Count();
+    public object Part1() => Grid.Parse(theinput).DoMoves(10).CountEmptyInBounds();
     public object Part2() => Grid.Parse(theinput).DoMovesWhileMoving();
 }
 
 
 class Grid
 {
-    readonly ImmutableHashSet<Coordinate> _items;
-    readonly (Direction a, Direction b, Direction c, Direction d) _directions;
+    static readonly Direction[] Directions = [N, S, W, E];
 
+    readonly HashSet<Coordinate> _items;
+    readonly int _dirOffset;
 
-    public Grid(ImmutableHashSet<Coordinate> items, (Direction a, Direction b, Direction c, Direction d) directions)
+    Grid(HashSet<Coordinate> items, int dirOffset)
     {
         _items = items;
-        _directions = directions;
-        BottomLeft = _items.Aggregate(Coordinate.MaxValue, (o, p) => o with { x = (0, o.x, p.x).Min(), y = (0, o.y, p.y).Min() });
-        TopRight = _items.Aggregate(Coordinate.MinValue, (o, p) => o with { x = (o.x, p.x).Max(), y = (o.y, p.y).Max() });
+        _dirOffset = dirOffset;
     }
-
-    private Coordinate BottomLeft { get; }
-
-    private Coordinate TopRight { get; }
-
-    private int Size => (TopRight.y - BottomLeft.y + 1) * (TopRight.x - BottomLeft.x + 1);
-
-    internal int Count() => Size - _items.Count;
 
     public static Grid Parse(string[] input)
     {
-        return new Grid((
-            from row in Range(0, input.Length)
-            let y = input.Length - row - 1
-            from x in Range(0, input[y].Length)
-            where input[row][x] == '#'
-            select new Coordinate(x, y)
-        ).ToImmutableHashSet(), (N,S,W,E));
+        var items = new HashSet<Coordinate>();
+        for (int row = 0; row < input.Length; row++)
+        {
+            int y = input.Length - row - 1;
+            var line = input[row];
+            for (int x = 0; x < line.Length; x++)
+            {
+                if (line[x] == '#') items.Add(new Coordinate(x, y));
+            }
+        }
+
+        return new Grid(items, 0);
     }
-    
-    public char this[Coordinate c] => _items.Contains(c) ? '#' : '.';
 
     public Grid DoMoves(int n)
     {
         var grid = this;
-        foreach (var _ in Repeat(0, n))
-        {
-            grid = grid.DoMoves();
-        }
+        for (int i = 0; i < n; i++)
+            grid = grid.DoMove(out _);
         return grid;
     }
 
     public int DoMovesWhileMoving()
     {
-        int n = 0;
+        int round = 0;
         var grid = this;
         while (true)
         {
-            var next =  grid.DoMoves();
-            n++;
-            if (grid.Equals(next))
-                return n;
-            grid = next;
+            grid = grid.DoMove(out var moved);
+            round++;
+            if (!moved) return round;
         }
     }
 
-    bool Equals(Grid other) => _items.SequenceEqual(other._items);
-
-    Grid DoMoves()
-        => new((from c in _items
-                let proposed = (
-                    from d in _directions.AsEnumerable()
-                    where CanMove(c, d)
-                    select c.Move(d) as Coordinate?
-                ).FirstOrDefault() ?? c
-                group c by proposed into g
-                from item in g.Skip(1).Any() ? g : g.Key.AsEnumerable()
-                select item).ToImmutableHashSet(), (_directions.b, _directions.c, _directions.d, _directions.a));
-
-    bool CanMove(Coordinate c, Direction d) => c.AllNeighbours().Any(c => this[c] == '#') && d switch
+    public int CountEmptyInBounds()
     {
-        N => (this[c.NW()], this[c.N()], this[c.NE()]) == ('.', '.', '.'),
-        E => (this[c.NE()], this[c.E()], this[c.SE()]) == ('.', '.', '.'),
-        S => (this[c.SW()], this[c.S()], this[c.SE()]) == ('.', '.', '.'),
-        W => (this[c.NW()], this[c.W()], this[c.SW()]) == ('.', '.', '.')
-    };
-  
-    public override string ToString()
-    {
-        var sb = new StringBuilder();
-        for (int y = TopRight.y; y >= BottomLeft.y; y--)
+        int minX = int.MaxValue, minY = int.MaxValue;
+        int maxX = int.MinValue, maxY = int.MinValue;
+
+        foreach (var p in _items)
         {
-            for (int x = BottomLeft.x; x <= TopRight.x; x++)
-            {
-                sb.Append(_items.Contains(new(x, y)) ? '#' : '.');
-            }
-            sb.AppendLine();
+            if (p.x < minX) minX = p.x;
+            if (p.y < minY) minY = p.y;
+            if (p.x > maxX) maxX = p.x;
+            if (p.y > maxY) maxY = p.y;
         }
-        return sb.ToString();
+
+        int area = (maxX - minX + 1) * (maxY - minY + 1);
+        return area - _items.Count;
     }
+
+    Grid DoMove(out bool moved)
+    {
+        var proposals = new Dictionary<Coordinate, Coordinate>(_items.Count);
+        var counts = new Dictionary<Coordinate, int>(_items.Count);
+
+        foreach (var c in _items)
+        {
+            Coordinate proposed;
+
+            if (!HasAnyNeighbour(c))
+            {
+                proposed = c;
+            }
+            else
+            {
+                proposed = c;
+                for (int i = 0; i < 4; i++)
+                {
+                    var d = Directions[(_dirOffset + i) & 3];
+                    if (CanMove(c, d))
+                    {
+                        proposed = c.Move(d);
+                        break;
+                    }
+                }
+            }
+
+            proposals[c] = proposed;
+            counts.TryGetValue(proposed, out var n);
+            counts[proposed] = n + 1;
+        }
+
+        var next = new HashSet<Coordinate>(_items.Count);
+        moved = false;
+
+        foreach (var c in _items)
+        {
+            var proposed = proposals[c];
+            if (counts[proposed] == 1)
+            {
+                next.Add(proposed);
+                moved |= proposed != c;
+            }
+            else
+            {
+                next.Add(c);
+            }
+        }
+
+        return new Grid(next, (_dirOffset + 1) & 3);
+    }
+
+    bool HasAnyNeighbour(Coordinate c)
+        => _items.Contains(c.N()) || _items.Contains(c.NE()) || _items.Contains(c.E()) || _items.Contains(c.SE())
+        || _items.Contains(c.S()) || _items.Contains(c.SW()) || _items.Contains(c.W()) || _items.Contains(c.NW());
+
+    bool CanMove(Coordinate c, Direction d) => d switch
+    {
+        N => !_items.Contains(c.N()) && !_items.Contains(c.NE()) && !_items.Contains(c.NW()),
+        E => !_items.Contains(c.E()) && !_items.Contains(c.NE()) && !_items.Contains(c.SE()),
+        S => !_items.Contains(c.S()) && !_items.Contains(c.SE()) && !_items.Contains(c.SW()),
+        W => !_items.Contains(c.W()) && !_items.Contains(c.NW()) && !_items.Contains(c.SW()),
+        _ => false
+    };
 }
 
 readonly record struct Coordinate(int x, int y)

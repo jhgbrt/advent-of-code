@@ -23,22 +23,27 @@ public class AoC202316
             ).Select(Calculate).Max();
 
 
-    int Calculate(Vector v) => FindEnergizedSpots(grid, v, []).Select(v => v.pos).Distinct().Count() - 1;
-
-    IEnumerable<Vector> FindEnergizedSpots(Grid grid, Vector v, HashSet<Vector> seen)
+    int Calculate(Vector start)
     {
-        if (seen.Contains(v)) yield break;
-        yield return v;
-        seen.Add(v);
+        var seen = new HashSet<Vector>();
+        var energized = new HashSet<Coordinate>();
+        var stack = new Stack<Vector>();
+        stack.Push(start);
 
-        foreach (var w in v.Advance(grid))
+        while (stack.Count > 0)
         {
-            foreach (var item in FindEnergizedSpots(grid, w, seen))
+            var v = stack.Pop();
+            if (!seen.Add(v)) continue;
+
+            energized.Add(v.pos);
+
+            foreach (var w in v.Advance(grid))
             {
-                yield return item;
+                stack.Push(w);
             }
         }
 
+        return energized.Count - 1;
     }
 
 }

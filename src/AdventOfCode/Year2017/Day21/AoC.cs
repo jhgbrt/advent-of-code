@@ -3,9 +3,30 @@ namespace AdventOfCode.Year2017.Day21;
 public class AoC201721
 {
     static Rule[] rules = Read.InputLines().Select(Rule.Parse).ToArray();
+    static Dictionary<string, char[,]> ruleLookup = BuildRuleLookup(rules);
     static char[,] input = ".#.\r\n..#\r\n###".ReadLines().ToRectangular();
-    public object Part1() => new ExpandingGrid(input).Expand(rules, 5).Count('#');
-    public object Part2() => new ExpandingGrid(input).Expand(rules, 18).Count('#');
+    public object Part1() => new ExpandingGrid(input).Expand(ruleLookup, 5).Count('#');
+    public object Part2() => new ExpandingGrid(input).Expand(ruleLookup, 18).Count('#');
+
+    static Dictionary<string, char[,]> BuildRuleLookup(Rule[] rules)
+    {
+        var lookup = new Dictionary<string, char[,]>();
+        foreach (var rule in rules)
+        {
+            var source = rule.Source;
+            // Add all 8 transformations (4 rotations × 2 flip states)
+            for (int rotation = 0; rotation < 4; rotation++)
+            {
+                for (int flip = 0; flip < 2; flip++)
+                {
+                    var transformed = source.Transform(rotation, flip == 1);
+                    var key = transformed.ToKey();
+                    lookup[key] = rule.Result;
+                }
+            }
+        }
+        return lookup;
+    }
 }
 class ExpandingGrid
 {
@@ -16,13 +37,13 @@ class ExpandingGrid
         _grid = grid;
     }
 
-    public ExpandingGrid Expand(Rule[] rules, int times)
+    public ExpandingGrid Expand(Dictionary<string, char[,]> ruleLookup, int times)
     {
         var g = this;
-        for (int i = 0; i < times; i++) g = g.Expand(rules);
+        for (int i = 0; i < times; i++) g = g.Expand(ruleLookup);
         return g;
     }
-    public ExpandingGrid Expand(Rule[] rules)
+    public ExpandingGrid Expand(Dictionary<string, char[,]> ruleLookup)
     {
         var inputSize = _grid.GetUpperBound(0) + 1;
         var inputSquareSize = inputSize % 2 == 0 ? 2 : 3;
@@ -34,8 +55,8 @@ class ExpandingGrid
 
         var q =
             from square in _grid.Squares(inputSquareSize)
-            let rule = rules.First(r => r.IsMatch(square))
-            select rule.Result;
+            let key = square.ToKey()
+            select ruleLookup[key];
 
         var result = q.Assemble(outputSquareSize, (int)Math.Sqrt(outputPixels));
         return new ExpandingGrid(result);
@@ -70,19 +91,24 @@ class Rule
         return new Rule(parts[0].Split('/'), parts[1].Split('/'));
     }
 
+    public char[,] Source => _source;
     public char[,] Result => _result;
 
     public bool IsMatch(string input) => IsMatch(input.ReadLines().ToRectangular());
     public bool IsMatch(char[,] input)
     {
-        return input.Transform(0, false).AllEqual(_source)
-               || input.Transform(1, false).AllEqual(_source)
-               || input.Transform(2, false).AllEqual(_source)
-               || input.Transform(3, false).AllEqual(_source)
-               || input.Transform(0, true).AllEqual(_source)
-               || input.Transform(1, true).AllEqual(_source)
-               || input.Transform(2, true).AllEqual(_source)
-               || input.Transform(3, true).AllEqual(_source);
+        var inputKey = input.ToKey();
+        // Check all 8 transformations
+        for (int rotation = 0; rotation < 4; rotation++)
+        {
+            for (int flip = 0; flip < 2; flip++)
+            {
+                var transformed = _source.Transform(rotation, flip == 1);
+                if (transformed.ToKey() == inputKey)
+                    return true;
+            }
+        }
+        return false;
     }
 
     public override string ToString()
@@ -187,6 +213,22 @@ static class Extensions
             }
         }
         return true;
+    }
+
+    public static string ToKey(this char[,] grid)
+    {
+        var width = grid.GetUpperBound(0) + 1;
+        var height = grid.GetUpperBound(1) + 1;
+        var chars = new char[width * height];
+        int index = 0;
+        for (int row = 0; row < height; row++)
+        {
+            for (int col = 0; col < width; col++)
+            {
+                chars[index++] = grid[col, row];
+            }
+        }
+        return new string(chars);
     }
 
     public static bool IsSquare<T>(this T[,] src) => src.GetUpperBound(0) == src.GetUpperBound(1);

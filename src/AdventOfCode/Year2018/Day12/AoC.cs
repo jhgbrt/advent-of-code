@@ -9,61 +9,150 @@ public class AoC201812
 
     public static int Part1(string[] input, long generations)
     {
-        string initialState = input[0].Substring(15);
-        (string, char)[] rules = input.Skip(2).Select(line => line.Split(" => ")).Select(c => (c[0], c[1][0])).ToArray();
-        return Calculate(generations, initialState, rules);
+        var state = ParseInitial(input[0]);
+        var rules = ParseRules(input);
+
+        for (long g = 0; g < generations; g++)
+            state = Step(state, rules);
+
+        return (int)Sum(state);
     }
 
-    private static int Calculate(long generations, string initialState, (string, char)[] rules)
-    {
-        var zero = 0;
-        string result = initialState;
-        for (long i = 0; i < generations; i++)
-        {
-            if (result[0..5].Contains('#') || result[^5..^0].Contains('#'))
-            {
-                result = "....." + result + ".....";
-                zero += 5;
-            }
-            result = Transform(result, rules);
-        }
-
-        return result.Select((c, i) => (c, n: i - zero)).Where(x => x.c == '#').Select(c => c.n).Sum();
-    }
-
-    public static string Transform(string input, (string pattern, char r)[] rules)
-    {
-        char[] result = Enumerable.Repeat('.', input.Length).ToArray();
-
-        var q = from r in rules
-                from i in Enumerable.Range(0, input.Length - r.pattern.Length)
-                where r.pattern.SequenceEqual(input.Skip(i).Take(r.pattern.Length))
-                select (i: i + 2, c: r.r);
-        foreach (var x in q)
-        {
-            result[x.i] = x.c;
-        }
-        return new string(result);
-    }
     public static long Part2(string[] input)
     {
-        string initialState = input[0].Substring(15);
-        (string, char)[] rules = input.Skip(2).Select(line => line.Split(" => ")).Select(c => (c[0], c[1][0])).ToArray();
+        const long target = 50_000_000_000;
 
-        var n = 200;
-        long sum = 0;
-        while (true)
+        var state = ParseInitial(input[0]);
+        var rules = ParseRules(input);
+
+        long gen = 0;
+        long prevSum = Sum(state);
+        var prevShape = Shape(state);
+
+        while (gen < target)
         {
-            var calculations = Enumerable.Range(0, 3).Select(i => Calculate(n + i, initialState, rules)).ToList();
-            sum = calculations[0];
-            var diffs = calculations.Zip(calculations.Skip(1)).Select(x => x.Second - x.First);
-            if (diffs.Distinct().Count() == 1)
-                break;
-            n += 100;
+            gen++;
+            state = Step(state, rules);
+
+            var sum = Sum(state);
+            var shape = Shape(state);
+
+            if (shape.SequenceEqual(prevShape))
+            {
+                var delta = sum - prevSum;
+                return sum + (target - gen) * delta;
+            }
+
+            prevSum = sum;
+            prevShape = shape;
         }
-        return sum + (50_000_000_000 - n) * 75;
 
+        return Sum(state);
+    }
 
+    static HashSet<int> ParseInitial(string header)
+    {
+        var initialState = header.AsSpan(15);
+        var set = new HashSet<int>();
+        for (int i = 0; i < initialState.Length; i++)
+            if (initialState[i] == '#') set.Add(i);
+        return set;
+    }
 
+    static bool[] ParseRules(string[] input)
+    {
+        var rules = new bool[32];
+        foreach (var line in input.Skip(2))
+        {
+            if (string.IsNullOrWhiteSpace(line)) continue;
+            var parts = line.Split(" => ");
+            if (parts[1][0] != '#') continue;
+
+            int mask = 0;
+            for (int i = 0; i < 5; i++)
+            {
+                mask = (mask << 1) | (parts[0][i] == '#' ? 1 : 0);
+            }
+            rules[mask] = true;
+        }
+        return rules;
+    }
+
+    static HashSet<int> Step(HashSet<int> state, bool[] rules)
+    {
+        int min = int.MaxValue;
+        int max = int.MinValue;
+        foreach (var p in state)
+        {
+            if (p < min) min = p;
+            if (p > max) max = p;
+        }
+
+        var next = new HashSet<int>();
+        for (int i = min - 2; i <= max + 2; i++)
+        {
+            int mask = 0;
+            mask = (mask << 1) | (state.Contains(i - 2) ? 1 : 0);
+            mask = (mask << 1) | (state.Contains(i - 1) ? 1 : 0);
+            mask = (mask << 1) | (state.Contains(i) ? 1 : 0);
+            mask = (mask << 1) | (state.Contains(i + 1) ? 1 : 0);
+            mask = (mask << 1) | (state.Contains(i + 2) ? 1 : 0);
+
+            if (rules[mask]) next.Add(i);
+        }
+        return next;
+    }
+
+    static long Sum(HashSet<int> state)
+    {
+        long sum = 0;
+        foreach (var p in state) sum += p;
+        return sum;
+    }
+
+    static int[] Shape(HashSet<int> state)
+    {
+        int min = int.MaxValue;
+        foreach (var p in state)
+            if (p < min) min = p;
+
+        var arr = new int[state.Count];
+        int idx = 0;
+        foreach (var p in state)
+            arr[idx++] = p - min;
+
+        Array.Sort(arr);
+        return arr;
+    }
+
+    // Kept for existing specs; optimized but string-based.
+    public static string Transform(string input, (string pattern, char r)[] rules)
+    {
+        var map = new bool[32];
+        foreach (var (pattern, r) in rules)
+        {
+            if (r != '#') continue;
+            int mask = 0;
+            for (int i = 0; i < 5; i++)
+                mask = (mask << 1) | (pattern[i] == '#' ? 1 : 0);
+            map[mask] = true;
+        }
+
+        var result = new char[input.Length];
+        Array.Fill(result, '.');
+
+        for (int i = 2; i < input.Length - 2; i++)
+        {
+            int mask = 0;
+            mask = (mask << 1) | (input[i - 2] == '#' ? 1 : 0);
+            mask = (mask << 1) | (input[i - 1] == '#' ? 1 : 0);
+            mask = (mask << 1) | (input[i] == '#' ? 1 : 0);
+            mask = (mask << 1) | (input[i + 1] == '#' ? 1 : 0);
+            mask = (mask << 1) | (input[i + 2] == '#' ? 1 : 0);
+
+            if (map[mask]) result[i] = '#';
+        }
+
+        return new string(result);
     }
 }

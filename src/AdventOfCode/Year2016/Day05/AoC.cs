@@ -12,58 +12,93 @@ public class AoC201605
 
 class Cracker
 {
-    MD5 _md5 = MD5.Create();
-    public bool StartsWith5Zeroes(byte[] hash) => hash[0] == 0 && hash[1] == 0 && (hash[2] & 0x0F) == hash[2];
+    public bool StartsWith5Zeroes(ReadOnlySpan<byte> hash) => hash[0] == 0 && hash[1] == 0 && hash[2] < 16;
 
     internal string GeneratePassword1(string input, int length)
     {
-        StringBuilder sb = new StringBuilder();
-        var doorid = input;
+        var result = new char[length];
+        var dooridBytes = Encoding.ASCII.GetBytes(input);
+        var buffer = new byte[dooridBytes.Length + 10];
+        dooridBytes.CopyTo(buffer, 0);
+
+        Span<byte> hash = stackalloc byte[16];
+
         int i = 0;
-        while (true)
+        int found = 0;
+
+        while (found < length)
         {
-            var s = $"{doorid}{i}";
-            var hash = _md5.ComputeHash(Encoding.ASCII.GetBytes(s));
+            int numLen = WriteInt(buffer.AsSpan(dooridBytes.Length), i);
+            MD5.TryHashData(buffer.AsSpan(0, dooridBytes.Length + numLen), hash, out _);
+
             if (StartsWith5Zeroes(hash))
             {
-                var str = BitConverter.ToString(hash).Replace("-", "");
-                sb.Append(str[5]);
-                //Console.Write(str[5]);
+                result[found++] = GetHexChar(hash[2]);
             }
-            if (sb.Length == length)
-                break;
             i++;
         }
-        //Console.WriteLine();
-        var password = sb.ToString();
-        return password.ToLower();
+
+        return new string(result);
     }
+
     internal string GeneratePassword2(string input, int length)
     {
-        var sb = Enumerable.Repeat('_', length).ToArray();
-        var doorid = input;
+        var result = new char[length];
+        Array.Fill(result, '_');
+        var dooridBytes = Encoding.ASCII.GetBytes(input);
+        var buffer = new byte[dooridBytes.Length + 10];
+        dooridBytes.CopyTo(buffer, 0);
+
+        Span<byte> hash = stackalloc byte[16];
+
         int i = 0;
-        while (true)
+        int found = 0;
+
+        while (found < length)
         {
-            var s = $"{doorid}{i}";
-            var hash = _md5.ComputeHash(Encoding.ASCII.GetBytes(s));
+            int numLen = WriteInt(buffer.AsSpan(dooridBytes.Length), i);
+            MD5.TryHashData(buffer.AsSpan(0, dooridBytes.Length + numLen), hash, out _);
+
             if (StartsWith5Zeroes(hash))
             {
-                var str = BitConverter.ToString(hash).Replace("-", "");
-                if (
-                    int.TryParse(str.Substring(5, 1), out int position)
-                    && position >= 0 && position < 8 && sb[position] == '_'
-                    )
+                int position = hash[2];
+                if (position < 8 && result[position] == '_')
                 {
-                    sb[position] = str[6];
-                    //Console.WriteLine(new String(sb));
+                    result[position] = GetHexChar((byte)(hash[3] >> 4));
+                    found++;
                 }
             }
-            if (sb.All(c => c != '_'))
-                break;
             i++;
         }
-        var password = new string(sb);
-        return password.ToLower();
+
+        return new string(result);
+    }
+
+    private static int WriteInt(Span<byte> buffer, int value)
+    {
+        int len = 0;
+        if (value == 0)
+        {
+            buffer[0] = (byte)'0';
+            return 1;
+        }
+
+        Span<byte> temp = stackalloc byte[10];
+        while (value > 0)
+        {
+            temp[len++] = (byte)('0' + (value % 10));
+            value /= 10;
+        }
+
+        for (int i = 0; i < len; i++)
+        {
+            buffer[i] = temp[len - 1 - i];
+        }
+        return len;
+    }
+
+    private static char GetHexChar(byte b)
+    {
+        return b < 10 ? (char)('0' + b) : (char)('a' + b - 10);
     }
 }

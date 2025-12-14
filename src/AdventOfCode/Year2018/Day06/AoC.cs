@@ -9,61 +9,110 @@ public class AoC201806
 
     public static int Part1(string[] input)
     {
-        var points = input.ToCoordinates().OrderBy(c => c.x).ThenBy(c => c.y);
-        var maxX = points.Max(c => c.x);
-        var maxY = points.Max(c => c.y);
-        var q = from location in Grid(maxX, maxY)
-                let cd = (
-                    from c in points
-                    let d = Math.Abs(c.x - location.x) + Math.Abs(c.y - location.y)
-                    orderby d
-                    group (c, d) by d
-                    )
-                let first = cd.First()
-                where first.Count() == 1
-                select (location, point: first.First().c, first.First().d);
+        var points = input.ToCoordinates().ToArray();
+        int n = points.Length;
 
-        var items = q.ToList();
+        int minX = int.MaxValue, minY = int.MaxValue;
+        int maxX = int.MinValue, maxY = int.MinValue;
+        for (int i = 0; i < n; i++)
+        {
+            var (x, y) = points[i];
+            if (x < minX) minX = x;
+            if (y < minY) minY = y;
+            if (x > maxX) maxX = x;
+            if (y > maxY) maxY = y;
+        }
 
-        var excluded = new HashSet<(int, int)>(
-                from item in items
-                where item.location.x == 0 || item.location.x == maxX || item.location.y == 0 || item.location.y == maxY
-                select item.point
-            );
+        var area = new int[n];
+        var infinite = new bool[n];
 
-        var largest = (
-            from item in items
-            where !excluded.Contains(item.point)
-            group item by item.point into x
-            select (coordinate: x.Key, area: x.Count()) into result
-            orderby result.area descending
-            select result
-                ).First();
+        for (int y = minY; y <= maxY; y++)
+        {
+            for (int x = minX; x <= maxX; x++)
+            {
+                int bestDist = int.MaxValue;
+                int bestIdx = -1;
+                bool tie = false;
 
-        return largest.area;
+                for (int i = 0; i < n; i++)
+                {
+                    var p = points[i];
+                    int d = Math.Abs(p.x - x) + Math.Abs(p.y - y);
+
+                    if (d < bestDist)
+                    {
+                        bestDist = d;
+                        bestIdx = i;
+                        tie = false;
+                    }
+                    else if (d == bestDist)
+                    {
+                        tie = true;
+                    }
+                }
+
+                if (!tie)
+                {
+                    area[bestIdx]++;
+                    if (x == minX || x == maxX || y == minY || y == maxY)
+                        infinite[bestIdx] = true;
+                }
+            }
+        }
+
+        int best = 0;
+        for (int i = 0; i < n; i++)
+        {
+            if (!infinite[i] && area[i] > best) best = area[i];
+        }
+
+        return best;
     }
 
     public static int Part2(string[] input) => Part2(input, 10000);
 
     public static int Part2(string[] input, int max)
     {
-        var points = input.ToCoordinates().OrderBy(c => c.x).ThenBy(c => c.y);
-        var maxX = points.Max(c => c.x);
-        var maxY = points.Max(c => c.y);
-        var q = from location in Grid(maxX, maxY)
-                let d = (
-                    from point in points
-                    select Math.Abs(location.x - point.x) + Math.Abs(location.y - point.y)
-                ).Sum()
-                where d < max
-                select (location.x, location.y, d);
+        var points = input.ToCoordinates().ToArray();
+        int n = points.Length;
 
-        return q.Count();
+        int minX = int.MaxValue, minY = int.MaxValue;
+        int maxX = int.MinValue, maxY = int.MinValue;
+        for (int i = 0; i < n; i++)
+        {
+            var (x, y) = points[i];
+            if (x < minX) minX = x;
+            if (y < minY) minY = y;
+            if (x > maxX) maxX = x;
+            if (y > maxY) maxY = y;
+        }
+
+        // Safe padding: beyond this, even the minimal possible sum grows past max.
+        int pad = max / n;
+        minX -= pad;
+        minY -= pad;
+        maxX += pad;
+        maxY += pad;
+
+        int count = 0;
+        for (int y = minY; y <= maxY; y++)
+        {
+            for (int x = minX; x <= maxX; x++)
+            {
+                int sum = 0;
+                for (int i = 0; i < n; i++)
+                {
+                    var p = points[i];
+                    sum += Math.Abs(p.x - x) + Math.Abs(p.y - y);
+                    if (sum >= max) break;
+                }
+
+                if (sum < max) count++;
+            }
+        }
+
+        return count;
     }
-
-    private static IEnumerable<(int x, int y)> Grid(int maxX, int maxY) => from x in Enumerable.Range(0, maxX)
-                                                                           from y in Enumerable.Range(0, maxY)
-                                                                           select (x, y);
 
 }
 
