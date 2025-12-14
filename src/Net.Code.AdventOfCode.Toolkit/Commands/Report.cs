@@ -3,12 +3,13 @@
 using Net.Code.AdventOfCode.Toolkit.Core;
 using Net.Code.AdventOfCode.Toolkit.Infrastructure;
 
+using Spectre.Console;
 using Spectre.Console.Cli;
 
 using System.ComponentModel;
 
 [Description("Show a list of all puzzles, their status (unlocked, answered), and the answers posted.")]
-class Report(IPuzzleManager manager, IInputOutputService io) : AsyncCommand<Report.Settings>
+class Report(IPuzzleManager manager, IInputOutputService io, IAnsiConsole console) : AsyncCommand<Report.Settings>
 {
     public class Settings : CommandSettings
     {
@@ -48,7 +49,7 @@ class Report(IPuzzleManager manager, IInputOutputService io) : AsyncCommand<Repo
                          result.Elapsed
                          );
 
-        io.Write(report.ToTable());
+        io.Write(report.ToTable(!console.Profile.Capabilities.Ansi));
         return 0;
     }
 }

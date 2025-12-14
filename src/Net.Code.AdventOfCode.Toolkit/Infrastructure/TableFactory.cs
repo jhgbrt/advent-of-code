@@ -12,9 +12,13 @@ record PuzzleReportEntry(
 
 static class TableFactory
 {
-    public static Table ToTable(this IEnumerable<LeaderboardEntry> entries)
+    public static Table ToTable(this IEnumerable<LeaderboardEntry> entries, bool noAnsi)
     {
         var table = new Table();
+        if (noAnsi)
+        {
+            table.Border(TableBorder.Ascii);
+        }
         table.AddColumns("rank", "member", "points", "stars", "lastStar");
 
         int n = 1;
@@ -35,9 +39,13 @@ static class TableFactory
     }
 
 
-    public static Table ToTable(this IEnumerable<PuzzleReportEntry> report)
+    public static Table ToTable(this IEnumerable<PuzzleReportEntry> report, bool noAnsi)
     {
         var table = new Table();
+        if (noAnsi)
+        {
+            table.Border(TableBorder.Ascii);
+        }
 
         table.AddColumns(
             new TableColumn(nameof(PuzzleReportEntry.year)).RightAligned(),
