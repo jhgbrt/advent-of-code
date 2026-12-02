@@ -1,13 +1,39 @@
 namespace AdventOfCode.Year2026.Day02;
 
+
+// position: 0  1  2  3  4  5  6  7  8  9  10 11 12 ...
+// colour:   r  o  y  g  b  v  r  o  y  g   b  v  r ...
+
+// program: obbvb
+
+//          position color instruction delta steps nextPos
+//                 0     r           o     1     1       1
+//                 1     o           b     3     4       4
+//                 4     b           b     0     4       4
+
+
 public class AoC202602(string program, TextWriter writer)
 {
     public AoC202602() : this(Read.InputText().Trim(), Console.Out) {}
 
+    const string markers = "roygbv";
+
     public int Part1()
     {
+        var (position, color) = (0, 'r');
+        var totalsteps = 0;
+        foreach (var instruction in program)
+        {
+            var delta = markers.IndexOf(instruction) - markers.IndexOf(color);
+            if (delta < 0) delta += markers.Length;
+            var steps = color == instruction ? 6 : delta;
+            position = (position + steps) % markers.Length;
+            color = markers[position];
+            totalsteps += steps;
+        }
 
-        return -1;
+        return totalsteps;
+
     }
     public int Part2() => -1;
 }
