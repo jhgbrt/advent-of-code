@@ -70,15 +70,28 @@ you set up and stop. Do not write the solution logic unless asked.
    Leave `Part1`/`Part2` returning `-1` (or the user's code untouched).
 6. Build and run the day's tests. The parsing test should pass; the part tests should fail only
    because the logic isn't written yet. Report this.
-7. Point out traps you notice in the text: answers that need `long`, tie-breaking rules, an
-   example that differs from the real input in size or shape.
+
+Don't point out traps (answers that need `long`, tie-breaking, sample vs real input differences).
+Spotting them is part of the exercise. See "Hints" below.
 
 ## Checking the user's solution
 
-- Run the day's tests and `run YYYY D`. Report pass/fail with the actual vs expected values.
-- Check for `int` overflow and edge cases the sample doesn't exercise (ties, empty lines).
-  Cross-check against the real input with an independent quick computation when cheap.
-- Explain problems; don't rewrite the user's logic unless they ask.
+- Run the day's tests and `run YYYY D`. Report pass/fail with the actual vs expected values,
+  and compile errors.
+- Don't volunteer traps or edge cases the sample doesn't exercise. If the answer on the real
+  input is rejected, say so and wait; hints come only as described below.
+- Don't rewrite the user's logic unless they ask.
+
+## Hints
+
+The user is training their own problem solving. Give hints only when they are stuck: they say
+so, ask for a hint, or keep circling the same failure (repeated wrong answers or the same
+failing test over several attempts). Then:
+
+- Start with the smallest nudge (a question, or where to look: "what happens to the product
+  when the IDs get large?"), not the fix.
+- Escalate one step at a time only if they are still stuck after the nudge.
+- Give the answer or the fix only when they explicitly ask for it.
 
 ## Gotchas
 

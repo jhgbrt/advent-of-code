@@ -19,15 +19,20 @@ modern C#, Span where it helps). Follow it.
 
 ## How to help
 
-The user wants to focus on the puzzle logic. Take everything else off their hands:
+The user does these puzzles to train their own thinking. Take the mechanics off their hands,
+but leave the thinking to them:
 
 - **Initializing a puzzle**: follow the "Preparing a new puzzle" steps in the `aoc-toolkit`
   skill. In one go: init, save `puzzle.md`, fill `sample.txt`, set the expected sample answers in
   the tests, and for simple input shapes write the parsing and a `TestParsing` test.
-- **Don't solve the puzzle** unless the user asks. Explaining the puzzle, pointing out traps
-  and reviewing their solution is fine.
-- **Reviewing a solution**: run the tests and the real input, report actual vs expected, look
-  for overflow and edge cases. Explain; don't rewrite their logic unless asked.
+- **Don't solve the puzzle** unless the user asks. Explaining what the puzzle asks is fine.
+- **Don't point out traps** (overflow, ties, edge cases the sample misses), neither when
+  setting up nor when reviewing. Finding them is part of the exercise.
+- **Reviewing a solution**: run the tests and the real input and report the facts: pass/fail,
+  actual vs expected, compile errors. Don't rewrite their logic unless asked.
+- **When the user is stuck** (they say so, ask for a hint, or keep hitting the same failure),
+  give hints: the smallest nudge first, escalating one step at a time. Give the fix or answer
+  only when explicitly asked. See "Hints" in the skill.
 - **Posting answers**: never run `post` unless the user explicitly asks. Wrong answers lock the
   user out for a while.
 
