@@ -14,7 +14,15 @@ public class AoC202601(int[] input, TextWriter writer)
 
         return q.Take(3).Product();
     }
-    public int Part2() => -1;
+    public int Part2() 
+    {
+        var q = from x in input
+                group x by x into g
+                let Count = g.Count()
+                orderby Count 
+                select g.Key;
+        return q.Take(3).Product();
+    }
 }
 
 public class AoC202601Tests
