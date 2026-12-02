@@ -40,8 +40,10 @@ up and stop:
 2. Save the puzzle text as markdown to `DayDD/puzzle.md`.
 3. Fill `sample.txt` with the example input from the puzzle text, exactly as shown, with LF line
    endings and no trailing newline. The markdown rendering adds an empty line before the closing
-   code fence; that line is not part of the example. For several distinct examples, use
-   `sample.txt`, `sample1.txt`, ... and read them with `Read.SampleLines(1)` etc.
+   code fence; that line is not part of the example. For several distinct multi-line examples,
+   use `sample.txt`, `sample1.txt`, ... and read them with `Read.SampleLines(1)` etc. For short
+   one-line examples, put the first in `sample.txt` and cover all of them with an
+   `[InlineData]` theory.
 4. Set the expected sample answer in `TestPart1`, and in `TestPart2` once part 2 is known.
    Double-check the value against the puzzle text.
 5. For simple input shapes, write the parsing so the user starts from typed data. For example,
