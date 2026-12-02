@@ -8,7 +8,7 @@ record PostAnswerResult(string html)
     {
         var document = new HtmlDocument();
         document.LoadHtml(html);
-        var articles = document.DocumentNode.SelectNodes("//article").ToArray();
-        return articles.First().InnerText;
+        var article = document.DocumentNode.SelectSingleNode("//article");
+        return (article ?? document.DocumentNode).InnerText;
     }
 }
