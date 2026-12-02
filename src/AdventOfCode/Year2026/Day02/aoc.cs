@@ -1,50 +1,42 @@
 namespace AdventOfCode.Year2026.Day02;
 
-
 public class AoC202602(string program, TextWriter writer)
 {
     public AoC202602() : this(Read.InputText().Trim(), Console.Out) {}
 
-    const string markers = "roygbv";
+    const string Markers = "roygbv";
+
+    // Steps from one colour to the next marker of another; the same colour is a full lap (6).
+    static int Distance(int from, int to) => (to - from + 5) % 6 + 1;
 
     public int Part1()
     {
-        int current = 0, total = 0;
+        var (current, total) = (0, 0);
         foreach (var c in program)
         {
-            var target = markers.IndexOf(c);
-            total += (target - current + 5) % 6 + 1;
+            var target = Markers.IndexOf(c);
+            total += Distance(current, target);
             current = target;
         }
         return total;
     }
 
-
-    // roygbv roygbv roygbvroygbvroygbvroygbv
-
-    // groovyyoyo
-    // --> 
-
-    // when on 'r', the the furthest away i 'r' then v then b then g then y then o
-    // when on 'o', the furthest away is 'o' then 'y' then 'g' then 'b' then 'v' then 'r'
-
-
-    public int Part2() 
+    public int Part2()
     {
-        var array = program.ToList();
+        // Order doesn't matter once we may rearrange: only the count per colour does.
+        Span<int> left = stackalloc int[6];
+        foreach (var c in program) left[Markers.IndexOf(c)]++;
 
-        int current = 0, total = 0;
-
-        while (array.Any())
+        var (current, total) = (0, 0);
+        foreach (var c in program)
         {
-            // find the furthest away color from current
-            var c = array.OrderByDescending(c => (markers.IndexOf(c) - current + 5) % 6 + 1).First();
-            array.Remove(c);
-            var target = markers.IndexOf(c);
-            total += (target - current + 5) % 6 + 1;
+            // Candidates from furthest to nearest: the current colour (6), then the one before it (5), ...
+            var target = current;
+            while (left[target] == 0) target = (target + 5) % 6;
+            left[target]--;
+            total += Distance(current, target);
             current = target;
         }
-
         return total;
     }
 }
