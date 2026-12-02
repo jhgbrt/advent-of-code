@@ -40,6 +40,6 @@ public class AoC202601Tests
     [Fact]
     public void TestPart2()
     {
-        Assert.Equal(-1, sut.Part2());
+        Assert.Equal(193050, sut.Part2());
     }
 }
