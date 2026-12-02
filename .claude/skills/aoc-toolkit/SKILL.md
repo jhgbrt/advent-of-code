@@ -1,6 +1,6 @@
 ---
 name: aoc-toolkit
-description: Drive the Advent of Code toolkit in this repo (init, show, run, test, verify, post, sync, report, export) and prepare a new puzzle so the user only has to write the logic. Use when the user asks to initialize, set up, start, run, test, check, submit or post an Advent of Code puzzle, or to show or explain a puzzle.
+description: How to use the Advent of Code toolkit CLI in this repo (init, show, run, verify, post, sync, report, export, leaderboard). Use when you need to run any toolkit command, for example to initialize a puzzle, fetch or show its text, run a solution on the real input or post an answer.
 ---
 
 # Advent of Code toolkit
@@ -12,16 +12,20 @@ The toolkit (`src/Net.Code.AdventOfCode.Toolkit`) is a Spectre.Console CLI hoste
 dotnet run --no-launch-profile -- <command> [YEAR] [DAY] [options]
 ```
 
-`--no-launch-profile` keeps the "Using launch settings..." line out of stdout, so output can be
-redirected to a file. Build once first (`dotnet build` in `src`) when you redirect output,
-otherwise compiler warnings can end up in the file.
+- `--no-launch-profile` keeps the "Using launch settings..." line out of stdout, so output can be
+  redirected to a file.
+- When redirecting output, build first (`dotnet build` in `src`); otherwise compiler warnings
+  from the build can end up in the file.
+- `YEAR` and `DAY` default to the current puzzle during December.
+- Common options: `--loglevel <Trace|Debug|Information|Warning|Error>`, `--debug`, and `--all`
+  (run a many-puzzle command for every puzzle).
 
-## Prerequisite
+## Session cookie
 
-Commands that talk to adventofcode.com (`init`, `show` for a puzzle not yet cached, `post`,
-`sync`, `leaderboard`, `stats`) need `AOC_SESSION`. It is stored as a user secret of the
-`AdventOfCode` project. If a command fails with "The AOC_SESSION variable is not set", ask the
-user to run this in their own terminal (never ask them to paste the cookie into the chat):
+Commands that call adventofcode.com (`init`, `show` for a puzzle not cached yet, `post`, `sync`,
+`leaderboard`, `stats`) need `AOC_SESSION`, read from an environment variable or a user secret
+of the `AdventOfCode` project. If a command fails with "The AOC_SESSION variable is not set",
+ask the user to run this in their own terminal (never ask them to paste the cookie into the chat):
 
 ```
 dotnet user-secrets set AOC_SESSION <session-cookie> --project src/AdventOfCode
@@ -31,73 +35,21 @@ dotnet user-secrets set AOC_SESSION <session-cookie> --project src/AdventOfCode
 
 | Command | What it does |
 |---|---|
-| `init YYYY D [-t Grid\|IntCode\|Regex] [-f]` | Creates `YearYYYY/DayDD/` with `aoc.cs`, `input.txt` (downloaded) and an empty `sample.txt` from `Template/` (or `Template/<name>/`). |
-| `show YYYY D [--format md]` | Renders the puzzle text. `md` gives markdown. |
-| `run YYYY D` | Runs the solution on `input.txt` and compares with posted answers. |
-| `verify YYYY D` | Checks stored results against posted answers without running code. |
-| `post YYYY D [SOLUTION]` | Posts an answer for the next unsolved part. **Only when the user explicitly asks.** A wrong answer triggers a lock-out timer on the site. |
-| `sync YYYY D` | Refreshes the cached puzzle (and part 2 text after part 1 is solved). |
-| `report [--year YYYY] [--status ...]` | Lists puzzles and their status. |
-| `export YYYY D -o <dir>` | Writes a stand-alone project (this repo keeps these under `standalone/`). |
+| `init YYYY D [-t <template>] [-f]` | Creates `src/AdventOfCode/YearYYYY/DayDD/` with `aoc.cs`, `input.txt` (downloaded) and an empty `sample.txt`. Templates are the subfolders of `Template/` (`Grid`, `IntCode`, `Regex`); without `-t` the root template is used. `-f` refreshes the cache. Does nothing if the day already exists. |
+| `show YYYY D [--format md]` | Renders the puzzle text; `md` gives markdown. Part 2 appears after part 1 is solved and the puzzle is synced. |
+| `run YYYY D [-t <typename>]` | Runs the solution on `input.txt`, prints both parts with timings and compares them with the posted answers. |
+| `verify YYYY D` | Compares stored results with posted answers without running code. |
+| `post YYYY D [SOLUTION]` | Posts an answer for the next unsolved part. Without `SOLUTION` it uses the stored result from the last `run`. A wrong answer locks the user out on the site for a while: only post when the user explicitly asks. |
+| `sync YYYY D` | Refreshes the cached puzzle and posted answers (needed to get part 2 text). |
+| `report [--year YYYY] [--status <status>] [--slower-than <s>]` | Lists puzzles with their status and answers. |
+| `export YYYY D [-o <dir>] [-c]` | Writes a stand-alone project, or prints it to stdout without `-o`. `-c` includes the `Common` code. |
+| `leaderboard [YEAR] [id] [-f] [-a]` | Shows a private leaderboard. |
+| `stats` | Shows stats from the leaderboard in `AOC_LEADERBOARD_ID`. |
 
-Tests: from `src`, `dotnet test AdventOfCode --filter "FullyQualifiedName~AdventOfCode.YearYYYY.DayDD"`.
+Examples:
 
-## Preparing a new puzzle
-
-When the user asks to initialize a puzzle, do all of the following in one go, then report what
-you set up and stop. Do not write the solution logic unless asked.
-
-1. `dotnet run --no-launch-profile -- init YYYY D` (add `-t <template>` if the user named one or
-   the puzzle obviously fits: a character grid → `Grid`, one structured record per line → `Regex`,
-   Intcode → `IntCode`).
-2. Save the puzzle text: `dotnet run --no-launch-profile -- show YYYY D --format md > YearYYYY/DayDD/puzzle.md`
-   (`puzzle.md` and `input.txt` are gitignored; never commit them).
-3. Fill `sample.txt` with the example input from the puzzle text, exactly as shown, with LF line
-   endings and no trailing newline (the convention in existing sample files). The markdown
-   rendering adds an empty line before the closing fence; that line is not part of the example.
-   If the puzzle has several distinct examples, use `sample.txt`, `sample1.txt`, ... and
-   `Read.SampleLines(1)` etc.
-4. Set the expected sample answer in `TestPart1` (and `TestPart2` once part 2 is known).
-   Double-check the value against the puzzle text; recompute it by hand when the text gives the
-   intermediate data.
-5. For simple input shapes, adjust the parsing so the user starts from typed data:
-   - one number per line → constructor takes `int[]` (or `long[]` when values can be large);
-     parse in both the default constructor and the test constructor;
-   - delimited numbers or records → a `record` / `record struct` plus a parse, or the `Regex`
-     template;
-   - grids → the `Grid` template.
-   Fill `TestParsing` with a couple of assertions on the parsed sample (count, first item).
-   Leave `Part1`/`Part2` returning `-1` (or the user's code untouched).
-6. Build and run the day's tests. The parsing test should pass; the part tests should fail only
-   because the logic isn't written yet. Report this.
-
-Don't point out traps (answers that need `long`, tie-breaking, sample vs real input differences).
-Spotting them is part of the exercise. See "Hints" below.
-
-## Checking the user's solution
-
-- Run the day's tests and `run YYYY D`. Report pass/fail with the actual vs expected values,
-  and compile errors.
-- Don't volunteer traps or edge cases the sample doesn't exercise. If the answer on the real
-  input is rejected, say so and wait; hints come only as described below.
-- Don't rewrite the user's logic unless they ask.
-
-## Hints
-
-The user is training their own problem solving. Give hints only when they are stuck: they say
-so, ask for a hint, or keep circling the same failure (repeated wrong answers or the same
-failing test over several attempts). Then:
-
-- Start with the smallest nudge (a question, or where to look: "what happens to the product
-  when the IDs get large?"), not the fix.
-- Escalate one step at a time only if they are still stuck after the nudge.
-- Give the answer or the fix only when they explicitly ask for it.
-
-## Gotchas
-
-- `TupleUtils.Select` (in `Common/`) is an extension on tuples. When a `Select` call doesn't
-  compile with a `TupleUtils.Select` inference error, the source is usually not the type you
-  think (for example, parsing input that is already `int[]`).
-- Helpers live in `src/AdventOfCode/Common`: `Read`, `Grid`, `Coordinate`, `LinqExtensions`
-  (`Product()`, ...), `RegexHelper` (`regex.As<T>(line)`), `TestWriter`.
-- Since 2025, AoC has 12 days per year.
+```
+dotnet run --no-launch-profile -- init 2026 3 -t Grid
+dotnet run --no-launch-profile -- show 2026 3 --format md > Year2026/Day03/puzzle.md
+dotnet run --no-launch-profile -- run 2026 3
+```
