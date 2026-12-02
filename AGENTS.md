@@ -63,7 +63,10 @@ up and stop:
   failure over several attempts. Start with the smallest nudge (a question, or where to look),
   escalate one step at a time if they're still stuck, and give the fix or answer only when they
   explicitly ask.
-- **Posting answers**: only when the user explicitly asks.
+- **Posting answers**: when the user says a part is done and it passes the sample test, post
+  the answer from the real input right away, without asking. Post only once per part: if the
+  site rejects it, report that and stop. The user needs to think deeper, and further posts
+  wait until they ask. If the sample test fails, report that instead of posting.
 
 ## Git
 
