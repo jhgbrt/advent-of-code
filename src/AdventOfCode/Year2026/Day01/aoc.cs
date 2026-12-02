@@ -1,13 +1,18 @@
 namespace AdventOfCode.Year2026.Day01;
 
-public class AoC202601(string[] input, TextWriter writer)
+public class AoC202601(int[] input, TextWriter writer)
 {
-    public AoC202601() : this(Read.InputLines(), Console.Out) {}
+    public AoC202601() : this(Read.InputLines().Select(int.Parse).ToArray(), Console.Out) {}
 
     public int Part1()
     {
+        var q = from x in input
+                group x by x into g
+                let Count = g.Count()
+                orderby Count descending
+                select g.Key;
 
-        return -1;
+        return q.Take(3).Product();
     }
     public int Part2() => -1;
 }
@@ -18,7 +23,7 @@ public class AoC202601Tests
     public AoC202601Tests(ITestOutputHelper output)
     {
         var input = Read.SampleLines();
-        sut = new AoC202601(input, new TestWriter(output));
+        sut = new AoC202601(input.Select(int.Parse).ToArray(), new TestWriter(output));
     }
 
     [Fact]
@@ -29,7 +34,7 @@ public class AoC202601Tests
     [Fact]
     public void TestPart1()
     {
-        Assert.Equal(-1, sut.Part1());
+        Assert.Equal(186276, sut.Part1());
     }
 
     [Fact]
