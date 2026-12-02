@@ -74,8 +74,12 @@ up and stop:
 
 - Only for solved days. Make them local: console output or a self-contained `DayDD/viz.html`
   next to `aoc.cs`. Never publish them as hosted artifacts.
-- The page shows the sample by default and lets the user open or drop `input.txt` in the
-  browser. Never embed the real input, the puzzle text or real answers in it.
+- `viz.html` is the committed template: sample by default, open or drop a file, and an empty
+  `<textarea id="input" hidden>` placeholder. Never put the real input, the puzzle text or real
+  answers in it.
+- `src/AdventOfCode/build-viz.ps1 [year] [day]` writes `app.html` next to it with `input.txt`
+  embedded, a self-contained app that opens on the user's input. `app.html` is gitignored.
+  Run it after adding or changing a `viz.html`.
 - Port the user's own logic faithfully and check the port against the tests' expected values.
 
 ## Git

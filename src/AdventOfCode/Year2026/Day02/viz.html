@@ -60,6 +60,7 @@ input[type=range] { flex: 1 1 200px; min-width: 0; accent-color: var(--ink); }
 
   <section class="panel" id="drop">
     <div class="row">
+      <button id="useInput" type="button" hidden>Your input</button>
       <button id="useSample" type="button">Sample</button>
       <label class="btn">Open input.txt… <input id="file" type="file" accept=".txt" hidden></label>
       <form id="custom" class="row" style="gap:6px">
@@ -101,6 +102,8 @@ input[type=range] { flex: 1 1 200px; min-width: 0; accent-color: var(--ink); }
   </section>
 </main>
 
+<!-- build-viz.ps1 fills this with input.txt to produce app.html (gitignored) -->
+<textarea id="input" hidden></textarea>
 <script id="logic">
 // Port of AoC202602.
 const MARKERS = 'roygbv';
@@ -243,7 +246,9 @@ addEventListener('keydown', e => {
 });
 addEventListener('resize', () => requestAnimationFrame(frame));
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { buildStrip(); goto(at, false); });
-load(SAMPLE, 'sample');
+const EMBEDDED = $('input').textContent.trim();
+if (EMBEDDED) { $('useInput').hidden = false; $('useInput').onclick = () => load(EMBEDDED, 'your input'); load(EMBEDDED, 'your input'); }
+else load(SAMPLE, 'sample');
 </script>
 </body>
 </html>
