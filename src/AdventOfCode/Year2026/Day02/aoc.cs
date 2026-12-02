@@ -1,17 +1,6 @@
 namespace AdventOfCode.Year2026.Day02;
 
 
-// position: 0  1  2  3  4  5  6  7  8  9  10 11 12 ...
-// colour:   r  o  y  g  b  v  r  o  y  g   b  v  r ...
-
-// program: obbvb
-
-//          position color instruction delta steps nextPos
-//                 0     r           o     1     1       1
-//                 1     o           b     3     4       4
-//                 4     b           b     0     4       4
-
-
 public class AoC202602(string program, TextWriter writer)
 {
     public AoC202602() : this(Read.InputText().Trim(), Console.Out) {}
@@ -20,22 +9,44 @@ public class AoC202602(string program, TextWriter writer)
 
     public int Part1()
     {
-        var (position, color) = (0, 'r');
-        var totalsteps = 0;
-        foreach (var instruction in program)
+        int current = 0, total = 0;
+        foreach (var c in program)
         {
-            var delta = markers.IndexOf(instruction) - markers.IndexOf(color);
-            if (delta < 0) delta += markers.Length;
-            var steps = color == instruction ? 6 : delta;
-            position = (position + steps) % markers.Length;
-            color = markers[position];
-            totalsteps += steps;
+            var target = markers.IndexOf(c);
+            total += (target - current + 5) % 6 + 1;
+            current = target;
+        }
+        return total;
+    }
+
+
+    // roygbv roygbv roygbvroygbvroygbvroygbv
+
+    // groovyyoyo
+    // --> 
+
+    // when on 'r', the the furthest away i 'r' then v then b then g then y then o
+    // when on 'o', the furthest away is 'o' then 'y' then 'g' then 'b' then 'v' then 'r'
+
+
+    public int Part2() 
+    {
+        var array = program.ToList();
+
+        int current = 0, total = 0;
+
+        while (array.Any())
+        {
+            // find the furthest away color from current
+            var c = array.OrderByDescending(c => (markers.IndexOf(c) - current + 5) % 6 + 1).First();
+            array.Remove(c);
+            var target = markers.IndexOf(c);
+            total += (target - current + 5) % 6 + 1;
+            current = target;
         }
 
-        return totalsteps;
-
+        return total;
     }
-    public int Part2() => -1;
 }
 
 public class AoC202602Tests(ITestOutputHelper output)
