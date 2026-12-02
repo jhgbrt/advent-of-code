@@ -70,6 +70,14 @@ up and stop:
   site rejects it, report that and stop. The user needs to think deeper, and further posts
   wait until they ask. If the sample test fails, report that instead of posting.
 
+## Visualizations
+
+- Only for solved days. Make them local: console output or a self-contained `DayDD/viz.html`
+  next to `aoc.cs`. Never publish them as hosted artifacts.
+- The page shows the sample by default and lets the user open or drop `input.txt` in the
+  browser. Never embed the real input, the puzzle text or real answers in it.
+- Port the user's own logic faithfully and check the port against the tests' expected values.
+
 ## Git
 
 - Commit directly to `master`. No branches: this is a playground.
