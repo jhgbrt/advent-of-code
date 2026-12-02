@@ -58,9 +58,13 @@ public class AoC202602Tests(ITestOutputHelper output)
         Assert.Equal(expected, new AoC202602(program, new TestWriter(output)).Part1());
     }
 
-    [Fact]
-    public void TestPart2()
+    [Theory]
+    [InlineData("rybryb", 32)]
+    [InlineData("vrvbvg", 33)]
+    [InlineData("groovyyoyo", 55)]
+    [InlineData("roygbvroygbvroygbv", 103)]
+    public void TestPart2(string program, int expected)
     {
-        Assert.Equal(-1, sut.Part2());
+        Assert.Equal(expected, new AoC202602(program, new TestWriter(output)).Part2());
     }
 }
