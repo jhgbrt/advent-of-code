@@ -6,9 +6,19 @@ public class AoC202603(string[] input, TextWriter writer)
 
     public int Part1()
     {
-        writer.WriteLine(grid);
-
-        return -1;
+        // From each tree (a, b), look only right and down: each square is found from its top-left corner.
+        var count = 0;
+        for (var b = 0; b < grid.Height; b++)
+        for (var a = 0; a < grid.Width; a++)
+        {
+            if (grid[a, b] != '#') continue;
+            for (var d = 1; a + d < grid.Width && b + d < grid.Height; d++)
+            {
+                if (grid[a + d, b] == '#' && grid[a, b + d] == '#' && grid[a + d, b + d] == '#')
+                    count++;
+            }
+        }
+        return count;
     }
     public int Part2() => -1;
 }
@@ -53,6 +63,20 @@ public class AoC202603Tests(ITestOutputHelper output)
     [Fact]
     public void TestPart2()
     {
-        Assert.Equal(-1, sut.Part2());
+        Assert.Equal(1, sut.Part2());
+    }
+
+    [Theory]
+    [InlineData(null, 1)]
+    [InlineData(10, 1)]
+    [InlineData(11, 1)]
+    [InlineData(12, 1)]
+    [InlineData(13, 6)]
+    [InlineData(14, 6)]
+    [InlineData(3, 5)]
+    [InlineData(15, 196)]
+    public void TestPart2Examples(int? sample, int expected)
+    {
+        Assert.Equal(expected, new AoC202603(Read.SampleLines(sample), new TestWriter(output)).Part2());
     }
 }
