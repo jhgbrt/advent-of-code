@@ -20,7 +20,25 @@ public class AoC202603(string[] input, TextWriter writer)
         }
         return count;
     }
-    public int Part2() => -1;
+    public int Part2()
+    {
+        // From each tree (a, b), take a side (dx, dy) with dx >= 1, dy >= 0, and turn it by (-dy, +dx).
+        var count = 0;
+        for (var b = 0; b < grid.Height; b++)
+        for (var a = 0; a < grid.Width; a++)
+        {
+            if (grid[a, b] != '#') continue;
+            for (var dx = 1; a + dx < grid.Width; dx++)
+            for (var dy = 0; b + dy < grid.Height; dy++)
+            {
+                if (grid[a + dx, b + dy] == '#'
+                    && grid[a + dx - dy, b + dx + dy] == '#'
+                    && grid[a - dy, b + dx] == '#')
+                    count++;
+            }
+        }
+        return count;
+    }
 }
 
 public class AoC202603Tests(ITestOutputHelper output)
