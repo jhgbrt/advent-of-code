@@ -6,25 +6,24 @@ public class AoC202604(string[] input, TextWriter writer)
 
     public int Part1() => input.Sum(MinimumLength);
 
-    static int MinimumLength(string barcode)
+    // The first length that fits is the smallest; the full length always fits.
+    static int MinimumLength(string barcode) =>
+        Enumerable.Range(1, barcode.Length).First(length => Fits(barcode, length));
+
+    // A length fits when the known letters in each slot are all the same colour.
+    static bool Fits(string barcode, int length)
     {
-        var buffer = new char[barcode.Length];
-        outer: for (var length = 1; length < barcode.Length; length++)
+        // The first letter seen in each slot; '\0' (the default) means none yet.
+        Span<char> slots = stackalloc char[length];
+        for (var n = 0; n < barcode.Length; n++)
         {
-            // The first letter seen in each slot; '\0' means none yet.
-            var slots = buffer.AsSpan(0, length);
-            slots.Clear();
-            for (var n = 0; n < barcode.Length; n++)
-            {
-                var c = barcode[n];
-                if (c == '?') continue;
-                ref var slot = ref slots[n % length];
-                if (slot == '\0') slot = c;
-                else if (slot != c) continue outer; // conflict: try the next length
-            }
-            return length; // no conflict: the first length that works is the smallest
+            var c = barcode[n];
+            if (c == '?') continue;
+            ref var slot = ref slots[n % length];
+            if (slot == '\0') slot = c;
+            else if (slot != c) return false;
         }
-        return barcode.Length;
+        return true;
     }
     public int Part2() => MinimumLength(string.Concat(input));
 }
