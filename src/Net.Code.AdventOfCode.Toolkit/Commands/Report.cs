@@ -32,7 +32,7 @@ class Report(IPuzzleManager manager, IInputOutputService io) : AsyncCommand<Repo
                      let result = item.result
                      orderby puzzle.Year, puzzle.Day
                      let comparisonResult = item.Comparison
-                     where !status.HasValue || (comparisonResult.part1 == status.Value && comparisonResult.part2 == status.Value)
+                     where !status.HasValue || comparisonResult.part1 == status.Value || comparisonResult.part2 == status.Value
                      where !slowerthan.HasValue || result.Elapsed >= TimeSpan.FromSeconds(slowerthan.Value)
                      select new PuzzleReportEntry(
                          puzzle.Year,
