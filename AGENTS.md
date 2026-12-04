@@ -69,6 +69,9 @@ a dense summary or a formula:
   failure over several attempts. Start with the smallest nudge (a question, or where to look),
   escalate one step at a time if they're still stuck, and give the fix or answer only when they
   explicitly ask.
+- **Performance work** on solved days: look for algorithmic improvements first; parallelism is
+  a last resort. Build the new approach next to the existing one, check that it gives the same
+  answers and is faster, and only then switch.
 - **Posting answers**: when the user says a part is done and it passes the sample test, post
   the answer from the real input right away, without asking. Post only once per part: if the
   site rejects it, report that and stop. The user needs to think deeper, and further posts
