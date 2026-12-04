@@ -1,135 +1,51 @@
-
 namespace AdventOfCode.Year2023.Day23;
+
+// Exhaustive DFS for the longest path over the junction graph, with pruning:
+// - the goal hangs off a single junction; once there, going anywhere else cuts the goal off;
+// - branch and bound: every remaining step leaves an unvisited junction over one of its edges, so the
+//   rest of the path is at most the sum of the longest edge of each junction not yet left. If that
+//   can't beat the best path so far, the branch is dropped.
 public class AoC202323
 {
-    public AoC202323():this(Read.InputLines(), Console.Out) {}
-    readonly TextWriter writer;
-    readonly Grid grid;
     readonly string[] input;
-    public AoC202323(string[] input, TextWriter writer)
-    {
-        this.input = input;
-        grid = new Grid(input);
-        this.writer = writer;
-    }
+    public AoC202323() : this(Read.InputLines()) { }
+    public AoC202323(string[] input) => this.input = input;
 
-    public object Part1() => Solve(grid);
-    public object Part2() => Solve(grid.With(b =>
+    public int Part1() => Solve(new JunctionGraph(input, slippery: true));
+    public int Part2() => Solve(new JunctionGraph(input, slippery: false));
+
+    static int Solve(JunctionGraph g)
     {
-        var toclear = b.Where(kv => kv.Value is '>' or '<' or '^' or 'v').Select(kv => kv.Key).ToList();
-        foreach (var item in toclear)
+        // the junction the goal hangs off (the goal is a dead end, so it has a single neighbour)
+        var last = Enumerable.Range(0, g.Count).Single(i => g.To[i].Contains(g.Goal));
+        var lastDistance = g.Distance[last][Array.IndexOf(g.To[last], g.Goal)];
+        var longestEdge = g.Distance.Select(d => d.DefaultIfEmpty(0).Max()).ToArray();
+
+        var best = int.MinValue;
+        Walk(g.Start, 0UL, 0, longestEdge.Sum() - longestEdge[g.Goal]);
+        return best;
+
+        void Walk(int node, ulong visited, int length, int bound)
         {
-            b.Remove(item);
-        }
-    }));
-
-    int Solve(Grid grid)
-    {
-    
-        var graph = ToGraph(grid);
-        var (start, goal) = (
-            grid[null, 0].Where(x => x.value == '.').Select(x => x.c).Single(), 
-            grid[null, ^1].Where(x => x.value == '.').Select(x => x.c).Single()
-            );
-
-        var edgesbysource = graph.Edges.ToLookup(x => x.from);
-
-        return LongestPath(start, goal, [], edgesbysource) ?? 0;
-    }
-
-    int? LongestPath(Coordinate node, Coordinate goal, ImmutableHashSet<Coordinate> visited, ILookup<Coordinate, Edge<Coordinate>> graph)
-    {
-        if (node == goal)
-        {
-            return 0;
-        }
-        else if (visited.Contains(node))
-        {
-            // cycle -> no path
-            return null;
-        }
-
-        return (
-            from source in graph[node]
-            select source.distance + LongestPath(source.to, goal, visited.Add(node), graph)
-        ).Max();
-    }
-
-    Graph<Coordinate> ToGraph(Grid map)
-    {
-        var nodes = (
-            from pos in map.Points()
-            orderby pos.y, pos.x
-            where map[pos] != '#' && map.Neighbours(pos).Count(d => map[d] != '#') is not 2
-            select pos
-        ).ToArray();
-
-        var edges = (
-            from l in nodes
-            from r in nodes
-            where l != r
-            let distance = Distance(map, l, r)
-            where distance.HasValue
-            select new Edge<Coordinate>(l, r, distance.Value)
-        ).ToImmutableArray();
-
-        return new(edges);
-    }
-
-    int? Distance(Grid grid, Coordinate from, Coordinate to)
-    {
-        var q = new Queue<(Coordinate, int)>();
-        q.Enqueue((from, 0));
-
-        var visited = new HashSet<Coordinate> {  };
-        while (q.Any())
-        {
-            var (p, dist) = q.Dequeue();
-            visited.Add(p);
-            var neighbours = grid[p] switch
+            if (node == last)
             {
-                '>' => [p with { x = p.x + 1 }],
-                '<' => [p with { x = p.x - 1 }],
-                '^' => [p with { y = p.y - 1 }],
-                'v' => [p with { y = p.y + 1 }],
-                '.' => grid.Neighbours(p).Where(p => grid[p] != '#'),
-                '#' => []
-            };
-
-            foreach (var n in neighbours)
-            {
-                if (n == to)
-                {
-                    return dist + 1;
-                }
-                else if (grid.Neighbours(n).Count(m => grid[m] != '#') == 2 && !visited.Contains(n))
-                {
-                    q.Enqueue((n, dist + 1));
-                }
+                best = Math.Max(best, length + lastDistance);
+                return;
             }
+            if (length + bound <= best) return;
+            visited |= 1UL << node;
+            bound -= longestEdge[node];
+            var (to, distance) = (g.To[node], g.Distance[node]);
+            for (int i = 0; i < to.Length; i++)
+                if ((visited & (1UL << to[i])) == 0)
+                    Walk(to[i], visited, length + distance[i], bound);
         }
-
-        // not connected
-        return null;
     }
-
 }
 
 public class AoC202323Tests
 {
-    private readonly AoC202323 sut;
-    private TestWriter writer;
-    public AoC202323Tests(ITestOutputHelper output)
-    {
-        var input = Read.SampleLines();
-        writer = new TestWriter(output);
-        sut = new AoC202323(input, writer);
-    }
-
-    [Fact]
-    public void TestParsing()
-    {
-    }
+    readonly AoC202323 sut = new(Read.SampleLines());
 
     [Fact]
     public void TestPart1()
@@ -142,129 +58,63 @@ public class AoC202323Tests
     {
         Assert.Equal(154, sut.Part2());
     }
-
-    
 }
 
-class Grid
+// The junctions of the map with the corridors between them, as integer ids and arrays.
+// Edges are found by walking each corridor out of each junction.
+class JunctionGraph
 {
+    static readonly (int dx, int dy)[] Delta = [(0, -1), (1, 0), (0, 1), (-1, 0)]; // N E S W
+    const string Slopes = "^>v<"; // the slope that only allows moving in direction d is Slopes[d]
 
-    readonly ImmutableDictionary<Coordinate, char> items;
-    readonly Coordinate origin = new(0, 0);
-    readonly Coordinate endmarker;
-    readonly char empty;
-    public int Height => endmarker.y;
-    public int Width => endmarker.x;
-    public Grid(string[] input, char empty = '.')
-    : this(ToDictionary(input, empty), empty, new(input[0].Length, input.Length))
+    public readonly int Count, Start, Goal;
+    public readonly int[][] To, Distance;
+
+    public JunctionGraph(string[] grid, bool slippery)
     {
-    }
-    static ImmutableDictionary<Coordinate, char> ToDictionary(string[] input, char empty)
-    => (from y in Range(0, input.Length)
-        from x in Range(0, input[y].Length)
-        where input[y][x] != empty
-        select (x, y, c: input[y][x])).ToImmutableDictionary(t => new Coordinate(t.x, t.y), t => t.c);
+        var (width, height) = (grid[0].Length, grid.Length);
+        bool Open(int x, int y) => x >= 0 && y >= 0 && x < width && y < height && grid[y][x] != '#';
+        bool CanLeave(int x, int y, int d) => !slippery || grid[y][x] == '.' || grid[y][x] == Slopes[d];
 
-    internal Grid(ImmutableDictionary<Coordinate, char> items, char empty, Coordinate endmarker)
-    {
-        this.items = items;
-        this.empty = empty;
-        this.endmarker = endmarker;
-    }
+        var ids = new Dictionary<(int x, int y), int>();
+        var nodes = new List<(int x, int y)>();
+        for (int y = 0; y < height; y++)
+            for (int x = 0; x < width; x++)
+                if (Open(x, y) && Delta.Count(d => Open(x + d.dx, y + d.dy)) != 2)
+                {
+                    ids[(x, y)] = nodes.Count;
+                    nodes.Add((x, y));
+                }
+        if (nodes.Count > 64) throw new NotSupportedException("more than 64 junctions");
 
-    public char this[Coordinate p] => items.TryGetValue(p, out var c) ? c : empty;
-    public char this[(int x, int y) p] => this[new Coordinate(p.x, p.y)];
-    public char this[int x, int y] => this[new Coordinate(x, y)];
+        Count = nodes.Count;
+        Start = ids[(grid[0].IndexOf('.'), 0)];
+        Goal = ids[(grid[^1].IndexOf('.'), height - 1)];
 
-    public IEnumerable<Coordinate> Points() =>
-        from y in Range(origin.y, endmarker.y)
-        from x in Range(origin.x, endmarker.x)
-        select new Coordinate(x, y);
-
-  
-    public IEnumerable<(Coordinate c, char value)> this[Index? x, Index? y]
-    {
-        get
+        var edges = new Dictionary<int, int>[Count];
+        for (int i = 0; i < Count; i++)
         {
-            if (x.HasValue && y.HasValue)
+            edges[i] = [];
+            for (int d0 = 0; d0 < 4; d0++)
             {
-                var c = x.Value.IsFromEnd ? Width - x.Value.Value : x.Value.Value;
-                var r = y.Value.IsFromEnd ? Height - y.Value.Value : y.Value.Value;
-                yield return (new(r,c), this[(c, r)]);
-            }
-            else if (x.HasValue)
-            {
-                var c = x.Value.IsFromEnd ? Width - x.Value.Value : x.Value.Value;
-                foreach (var r in Range(0, Height))
-                    yield return (new(c, r), this[c, r]);
-            }
-            else if (y.HasValue)
-            {
-                var r = y.Value.IsFromEnd ? Height - y.Value.Value : y.Value.Value;
-                foreach (var c in Range(0, Width))
-                    yield return (new(c, r), this[c, r]);
-            }
-            else
-            {
-                foreach (var r in Range(0, Height))
-                    foreach (var c in Range(0, Width))
-                        yield return (new(c, r), this[c, r]);
+                var (x, y) = nodes[i];
+                if (!Open(x + Delta[d0].dx, y + Delta[d0].dy) || !CanLeave(x, y, d0)) continue;
+                var (d, distance, ok) = (d0, 1, true);
+                (x, y) = (x + Delta[d].dx, y + Delta[d].dy);
+                while (ok && !ids.ContainsKey((x, y)))
+                {
+                    // a corridor tile has exactly one open neighbour besides the one we came from
+                    d = Enumerable.Range(0, 4).First(e => e != (d + 2) % 4 && Open(x + Delta[e].dx, y + Delta[e].dy));
+                    ok = CanLeave(x, y, d);
+                    (x, y) = (x + Delta[d].dx, y + Delta[d].dy);
+                    distance++;
+                }
+                if (!ok) continue;
+                var j = ids[(x, y)];
+                edges[i][j] = Math.Max(edges[i].GetValueOrDefault(j), distance);
             }
         }
+        To = [.. edges.Select(e => e.Keys.ToArray())];
+        Distance = [.. edges.Select(e => e.Values.ToArray())];
     }
-
-    public IEnumerable<Coordinate> Neighbours(Coordinate p)
-        => from d in new[]
-            {
-                (-1, 0),
-                (0, 1),
-                (1, 0),
-                (0, -1)
-            }
-           let n = p + d
-           where IsValid(p + d)
-           select p + d;
-    public Grid With(Action<ImmutableDictionary<Coordinate, char>.Builder> action)
-    {
-        var builder = items.ToBuilder();
-        action(builder);
-        return new Grid(builder.ToImmutable(), empty, endmarker);
-    }
-
-    bool IsValid(Coordinate p) => p.x >= 0 && p.y >= 0 && p.x < endmarker.x && p.y < endmarker.y;
-
-    public override string ToString()
-    {
-        var sb = new StringBuilder();
-        for (int y = origin.y; y < endmarker.y; y++)
-        {
-            for (int x = origin.x; x < endmarker.x; x++) sb.Append(this[x, y]);
-            sb.AppendLine();
-        }
-        return sb.ToString();
-    }
-
-}
-
-
-readonly record struct Coordinate(int x, int y)
-{
-    public static Coordinate operator +(Coordinate left, (int dx, int dy) p) => new(left.x + p.dx, left.y + p.dy);
-}
-readonly record struct Edge(Coordinate start, Coordinate end, int distance);
-readonly record struct Edge<TNode>(TNode from, TNode to, int distance);
-
-
-class Graph<TNode>
-{
-    private IReadOnlySet<TNode> _nodes;
-    private ImmutableArray<Edge<TNode>> _edges;
-    public Graph(IEnumerable<Edge<TNode>> edges)
-    {
-        _nodes = edges.Select(e => e.from).Concat(edges.Select(e => e.to)).ToImmutableHashSet();
-        _edges = edges.ToImmutableArray();
-    }
-    public IEnumerable<Edge<TNode>> Edges => _edges;
-    public IReadOnlySet<TNode> Nodes => _nodes;
-    
 }
