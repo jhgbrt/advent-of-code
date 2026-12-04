@@ -46,6 +46,11 @@ class Post(IPuzzleManager manager, AoCLogic logic, IInputOutputService io) : Sin
             {
                 value = result.result.Part2.Value;
             }
+            else if (result.result.Part1.Status == ResultStatus.NotRun)
+            {
+                io.MarkupLine($"[red]No stored results found for {key}: run it first[/]");
+                return 1;
+            }
             else if (result.result.Part1.Status == ResultStatus.NotImplemented)
             {
                 io.MarkupLine($"[red]Part 1 has not been implemented for {key}[/]");

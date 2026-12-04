@@ -15,14 +15,14 @@ public class AoC201921Tests
 {
     private readonly SpringScriptInterpreter interpreter = new();
 
-    [Fact]
+    [InputFact]
     public void Part1()
     {
         var aoc = new AoC201921();
         Assert.Equal(19352720L, aoc.Part1());
     }
 
-    [Fact]
+    [InputFact]
     public void Part2()
     {
         var aoc = new AoC201921();
@@ -77,14 +77,14 @@ public class AoC201921Tests
         AssertWithinLimits(SpringScript.Run);
     }
 
-    [Fact]
+    [InputFact]
     public void WalkScript_RunsOnPuzzleInput_AndProducesDamageOutput()
     {
         var outputs = RunSpringdroid(SpringScript.Walk);
         Assert.Contains(outputs, o => o > 127);
     }
 
-    [Fact]
+    [InputFact]
     public void RunScript_RunsOnPuzzleInput_AndProducesDamageOutput()
     {
         var outputs = RunSpringdroid(SpringScript.Run);

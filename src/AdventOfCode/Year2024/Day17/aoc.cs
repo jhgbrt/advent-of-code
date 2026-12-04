@@ -1,6 +1,5 @@
 ﻿using Microsoft.VisualStudio.TestPlatform.Utilities;
 
-using Newtonsoft.Json.Linq;
 
 namespace AdventOfCode.Year2024.Day17;
 

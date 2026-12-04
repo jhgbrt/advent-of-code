@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026 Day 2 · Fulminating Farmland</title>
+<style>
+/* Layout: input bar; the waypoint track with the robot; controls; the program strip; step-distance tally. */
+:root {
+  --bg: #f4f5f0; --panel: #ffffff; --ink: #1c1f1a; --muted: #686d64; --line: #dfe2d8; --accent: #1c1f1a;
+  /* the six waypoint colours are the puzzle's own */
+  --r: #d8343a; --o: #ef7d22; --y: #e9c21b; --g: #3a9a44; --b: #2f6fd0; --v: #8a4cc4;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #131512; --panel: #1b1e1a; --ink: #e9ebe4; --muted: #9a9f95; --line: #2e322c; --accent: #e9ebe4;
+          --r: #e5585d; --o: #f08f3e; --y: #e6c63a; --g: #52b35b; --b: #5690e6; --v: #a874dc; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 var(--sans);
+       padding: 24px max(16px, env(safe-area-inset-right)) 48px max(16px, env(safe-area-inset-left)); }
+main { max-width: 1100px; margin: 0 auto; display: grid; gap: 20px; }
+h1 { font-size: 22px; margin: 0; text-wrap: balance; }
+h1 small { color: var(--muted); font-weight: 400; font-size: 14px; margin-left: 8px; }
+h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 10px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; min-width: 0; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+button, label.btn { font: inherit; border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+       border-radius: 6px; padding: 5px 12px; cursor: pointer; }
+button[aria-pressed="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+button:focus-visible, label.btn:focus-within, input:focus-visible { outline: 2px solid var(--b); outline-offset: 2px; }
+input[type=text] { font: 13px var(--mono); padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px;
+       background: var(--bg); color: var(--ink); width: 16ch; }
+#status { color: var(--muted); font-family: var(--mono); font-size: 13px; }
+#drop.over { outline: 2px dashed var(--b); outline-offset: 4px; }
+#track { display: block; width: 100%; height: 150px; }
+.stats { display: flex; gap: 28px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+.stat span { display: block; font-size: 12px; color: var(--muted); }
+.stat b { font: 600 22px var(--mono); }
+input[type=range] { flex: 1 1 200px; min-width: 0; accent-color: var(--ink); }
+#strip { display: flex; flex-wrap: wrap; gap: 2px; max-height: 260px; overflow-y: auto; }
+#strip i { width: 10px; height: 14px; border-radius: 2px; opacity: .28; cursor: pointer; }
+#strip i.done { opacity: 1; }
+#strip i.cur { outline: 2px solid var(--ink); outline-offset: 1px; opacity: 1; }
+#strip.big i { width: 22px; height: 26px; font: 600 12px/26px var(--mono); text-align: center; color: #fff; font-style: normal; }
+.hist { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; align-items: end; height: 120px; }
+.hist div { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; gap: 4px;
+            font: 12px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.hist .bar { width: 70%; background: var(--ink); border-radius: 3px 3px 0 0; min-height: 1px; transition: height .15s; }
+.split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 720px) { .split { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .hist .bar { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Fulminating Farmland <small>2026 · Day 2</small></h1>
+
+  <section class="panel" id="drop">
+    <div class="row">
+      <button id="useInput" type="button" hidden>Your input</button>
+      <button id="useSample" type="button">Sample</button>
+      <label class="btn">Open input.txt… <input id="file" type="file" accept=".txt" hidden></label>
+      <form id="custom" class="row" style="gap:6px">
+        <input id="prog" type="text" placeholder="e.g. rybryb" aria-label="Program" spellcheck="false">
+        <button type="submit">Run</button>
+      </form>
+      <span id="status"></span>
+    </div>
+    <div class="row" style="margin-top:6px;color:var(--muted);font-size:12px">Or drop a file anywhere on this box. Nothing leaves your browser.</div>
+  </section>
+
+  <section class="panel">
+    <div class="row" style="justify-content:space-between;margin-bottom:8px">
+      <div class="row" role="group" aria-label="Part">
+        <button type="button" data-part="1" aria-pressed="true">Part 1 · program as given</button>
+        <button type="button" data-part="2" aria-pressed="false">Part 2 · rearranged</button>
+      </div>
+      <div class="stats">
+        <div class="stat"><span>step</span><b id="sStep">0</b></div>
+        <div class="stat"><span>this hop</span><b id="sHop">–</b></div>
+        <div class="stat"><span>total distance</span><b id="sTotal">0</b></div>
+      </div>
+    </div>
+    <canvas id="track" aria-label="Waypoint track with the robot's hops"></canvas>
+    <div class="row" style="margin-top:10px">
+      <button id="back" type="button" aria-label="Step back">◀</button>
+      <button id="play" type="button">Play</button>
+      <button id="fwd" type="button" aria-label="Step forward">▶</button>
+      <button id="end" type="button">End</button>
+      <input id="scrub" type="range" min="0" max="0" value="0" aria-label="Step">
+      <label class="row" style="gap:6px;color:var(--muted);font-size:12px">speed
+        <input id="speed" type="range" min="1" max="60" value="4" style="flex:0 0 100px" aria-label="Steps per second"></label>
+    </div>
+  </section>
+
+  <section class="split">
+    <div class="panel"><h2 id="stripTitle">Program</h2><div id="strip"></div></div>
+    <div class="panel"><h2>Hops by distance so far</h2><div class="hist" id="hist"></div></div>
+  </section>
+</main>
+
+<!-- build-viz.ps1 fills this with input.txt to produce app.html (gitignored) -->
+<textarea id="input" hidden></textarea>
+<script id="logic">
+// Port of AoC202602.
+const MARKERS = 'roygbv';
+const distance = (from, to) => (to - from + 5) % 6 + 1;
+
+function part1Steps(program) {
+  const steps = []; let current = 0, total = 0;
+  for (const c of program) {
+    const target = MARKERS.indexOf(c), d = distance(current, target);
+    total += d; steps.push({ from: current, to: target, d, total }); current = target;
+  }
+  return steps;
+}
+function part2Steps(program) {
+  const left = [0, 0, 0, 0, 0, 0];
+  for (const c of program) left[MARKERS.indexOf(c)]++;
+  const steps = []; let current = 0, total = 0;
+  for (const _ of program) {
+    let target = current;
+    while (left[target] === 0) target = (target + 5) % 6;
+    left[target]--;
+    const d = distance(current, target);
+    total += d; steps.push({ from: current, to: target, d, total }); current = target;
+  }
+  return steps;
+}
+</script>
+<script>
+const SAMPLE = 'obbvb';
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const colour = i => css('--' + MARKERS[i]);
+let program = '', part = 1, steps = [], at = 0, anim = null, playing = false, timer = null;
+
+function load(text, label) {
+  program = text.replace(/[^roygbv]/g, '');
+  $('status').textContent = `${label}: ${program.length} instructions`;
+  setPart(part);
+}
+function setPart(p) {
+  part = p; stop();
+  document.querySelectorAll('[data-part]').forEach(b => b.setAttribute('aria-pressed', b.dataset.part == p));
+  steps = p === 1 ? part1Steps(program) : part2Steps(program);
+  $('stripTitle').textContent = p === 1 ? 'Program' : 'Rearranged program';
+  $('scrub').max = steps.length;
+  buildStrip(); goto(0, false);
+}
+function buildStrip() {
+  const s = $('strip'); s.classList.toggle('big', steps.length <= 60);
+  s.innerHTML = steps.map((st, i) =>
+    `<i data-i="${i}" style="background:${colour(st.to)}" title="${i + 1}: ${MARKERS[st.to]} +${st.d}">${steps.length <= 60 ? MARKERS[st.to] : ''}</i>`).join('');
+  s.onclick = e => { const i = e.target.dataset?.i; if (i != null) { stop(); goto(+i + 1, false); } };
+}
+const pos = n => n === 0 ? 0 : steps[n - 1].total;   // absolute waypoint index after n steps
+
+function goto(n, animate) {
+  n = Math.max(0, Math.min(steps.length, n));
+  const prev = at; at = n;
+  if (animate && n === prev + 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const dur = Math.min(450, 900 / +$('speed').value);
+    anim = { from: pos(prev), to: pos(n), t0: performance.now(), dur };
+  } else anim = null;
+  $('scrub').value = n;
+  $('sStep').textContent = `${n} / ${steps.length}`;
+  $('sHop').textContent = n ? '+' + steps[n - 1].d : '–';
+  $('sTotal').textContent = pos(n);
+  const cells = $('strip').children;
+  for (let i = 0; i < cells.length; i++) cells[i].className = i < n - 1 ? 'done' : i === n - 1 ? 'cur' : '';
+  if (n > 0 && cells[n - 1]) cells[n - 1].scrollIntoView({ block: 'nearest' });
+  const counts = [0, 0, 0, 0, 0, 0];
+  for (let i = 0; i < n; i++) counts[steps[i].d - 1]++;
+  const max = Math.max(1, ...counts);
+  $('hist').innerHTML = counts.map((c, i) =>
+    `<div><span>${c}</span><span class="bar" style="height:${c / max * 80}%"></span><span>${i + 1}</span></div>`).join('');
+  requestAnimationFrame(frame);
+}
+
+function frame(now) {
+  const cv = $('track'), dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  if (cv.width !== W * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  let robot = pos(at), lift = 0, t = 1;
+  if (anim) {
+    t = Math.min(1, (now - anim.t0) / anim.dur);
+    const e = t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+    robot = anim.from + (anim.to - anim.from) * e;
+    lift = Math.sin(Math.PI * t) * (14 + 6 * (anim.to - anim.from));
+  }
+  const cw = 26, baseY = H - 40, centre = W * 0.4;
+  const xOf = p => centre + (p - robot) * cw;
+  const first = Math.floor(robot - centre / cw) - 1, last = Math.ceil(robot + (W - centre) / cw) + 1;
+  g.font = `600 12px ${css('--mono')}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (let p = Math.max(0, first); p <= last; p++) {
+    const x = xOf(p);
+    g.fillStyle = colour(p % 6); g.globalAlpha = p <= pos(at) ? 1 : 0.45;
+    g.beginPath(); g.roundRect(x - cw / 2 + 2, baseY, cw - 4, 22, 4); g.fill();
+    g.globalAlpha = 1; g.fillStyle = '#fff'; g.fillText(MARKERS[p % 6], x, baseY + 11);
+    if (p % 6 === 0) { g.fillStyle = css('--muted'); g.font = `11px ${css('--mono')}`; g.fillText(p, x, baseY + 34); g.font = `600 12px ${css('--mono')}`; }
+  }
+  // trail of the last few hops as arcs
+  g.strokeStyle = css('--muted'); g.lineWidth = 1.5; g.setLineDash([3, 3]);
+  for (let i = Math.max(0, at - 8); i < at - (anim ? 1 : 0); i++) {
+    const a = xOf(pos(i)), b = xOf(pos(i + 1)), h = 14 + 6 * steps[i].d;
+    g.beginPath(); g.moveTo(a, baseY - 2); g.quadraticCurveTo((a + b) / 2, baseY - 2 - 2 * h, b, baseY - 2); g.stroke();
+  }
+  g.setLineDash([]);
+  // robot
+  const rx = xOf(robot), ry = baseY - 12 - lift;
+  g.fillStyle = css('--ink'); g.beginPath(); g.arc(rx, ry, 8, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = css('--panel'); g.lineWidth = 2; g.stroke();
+  if (anim && t < 1) requestAnimationFrame(frame); else anim = null;
+}
+
+function stop() { playing = false; clearTimeout(timer); $('play').textContent = 'Play'; }
+function tick() {
+  if (!playing) return;
+  if (at >= steps.length) { stop(); return; }
+  goto(at + 1, true);
+  timer = setTimeout(tick, 1000 / +$('speed').value);
+}
+$('play').onclick = () => { if (playing) stop(); else { if (at >= steps.length) goto(0, false); playing = true; $('play').textContent = 'Pause'; tick(); } };
+$('fwd').onclick = () => { stop(); goto(at + 1, true); };
+$('back').onclick = () => { stop(); goto(at - 1, false); };
+$('end').onclick = () => { stop(); goto(steps.length, false); };
+$('scrub').oninput = e => { stop(); goto(+e.target.value, false); };
+document.querySelectorAll('[data-part]').forEach(b => b.onclick = () => setPart(+b.dataset.part));
+$('useSample').onclick = () => load(SAMPLE, 'sample');
+$('custom').onsubmit = e => { e.preventDefault(); const v = $('prog').value.trim(); if (v) load(v, 'typed'); };
+const readFile = f => f.text().then(t => load(t, f.name));
+$('file').onchange = e => e.target.files[0] && readFile(e.target.files[0]);
+const drop = $('drop');
+drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); e.dataTransfer.files[0] && readFile(e.dataTransfer.files[0]); });
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' && e.target.type === 'text') return;
+  if (e.key === 'ArrowRight') $('fwd').click();
+  else if (e.key === 'ArrowLeft') $('back').click();
+  else if (e.key === ' ') { e.preventDefault(); $('play').click(); }
+});
+addEventListener('resize', () => requestAnimationFrame(frame));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { buildStrip(); goto(at, false); });
+const EMBEDDED = $('input').textContent.trim();
+if (EMBEDDED) { $('useInput').hidden = false; $('useInput').onclick = () => load(EMBEDDED, 'your input'); load(EMBEDDED, 'your input'); }
+else load(SAMPLE, 'sample');
+</script>
+</body>
+</html>

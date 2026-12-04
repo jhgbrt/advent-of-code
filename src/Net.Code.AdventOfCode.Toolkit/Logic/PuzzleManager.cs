@@ -74,7 +74,7 @@ class PuzzleManager(IAoCClient client, IAoCDbContext db, AoCLogic logic) : IPuzz
 
         return (from item in query
                 let puzzle = item.puzzle
-                let result = item.result ?? DayResult.NotImplemented(puzzle.Key)
+                let result = item.result ?? DayResult.NotRun(puzzle.Key)
                 select new PuzzleResultStatus(puzzle, result)).ToArray();
     }
     public async Task<DayResult[]> GetPuzzleResults(int? slowerthan)
@@ -99,7 +99,7 @@ class PuzzleManager(IAoCClient client, IAoCDbContext db, AoCLogic logic) : IPuzz
             return null;
 
         var result = await db.GetResult(key)
-            ?? DayResult.NotImplemented(key);
+            ?? DayResult.NotRun(key);
 
         return new PuzzleResultStatus(puzzle, result);
     }

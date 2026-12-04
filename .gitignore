@@ -363,3 +363,5 @@ input.txt
 
 /instructions/
 puzzle.md
+# generated visualizations with embedded input (see src/AdventOfCode/build-viz.ps1)
+app.html

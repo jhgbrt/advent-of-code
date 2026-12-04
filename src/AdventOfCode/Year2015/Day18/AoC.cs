@@ -71,7 +71,7 @@ class Grid
         {
             for (int x = 0; x < _size; x++)
                 sb.Append(_lights.Contains(new(x, y)) ? '#' : '.');
-            sb.AppendLine();
+            sb.Append('\n');
         }
         return sb.ToString();
     }

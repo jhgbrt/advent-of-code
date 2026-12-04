@@ -9,5 +9,7 @@ enum ResultStatus
     Unknown,        // unknown if correct or not
     Failed,         // failed after verification
     Ok,              // correct after verification
-    AnsweredButNotImplemented
+    AnsweredButNotImplemented,
+    [Display(Name = "Not run")]
+    NotRun          // no stored result: the puzzle has not been run on this machine
 }

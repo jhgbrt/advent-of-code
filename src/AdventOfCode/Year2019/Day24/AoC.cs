@@ -312,7 +312,7 @@ public class AoC201924Tests
         Assert.Equal(2129920, result);
     }
     
-    [Fact]
+    [InputFact]
     public void TestPart1()
     {
         var sut = new AoC201924();
@@ -402,7 +402,7 @@ public class AoC201924Tests
         Assert.Equal(99, result);
     }
     
-    [Fact]
+    [InputFact]
     public void TestPart2()
     {
         var sut = new AoC201924();

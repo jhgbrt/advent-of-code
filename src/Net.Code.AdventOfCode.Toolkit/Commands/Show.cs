@@ -4,6 +4,7 @@ using Net.Code.AdventOfCode.Toolkit.Core;
 using Net.Code.AdventOfCode.Toolkit.Infrastructure;
 using DocumentParagraph = Core.Paragraph;
 using DocumentText = Core.Text;
+using Link = Core.Link;
 using System.Text;
 using Spectre.Console;
 using Spectre.Console.Cli;
