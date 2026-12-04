@@ -5,6 +5,7 @@ public class AoC202604(string[] input, TextWriter writer)
     public AoC202604() : this(Read.InputLines(), Console.Out) {}
 
     public int Part1() => input.Sum(MinimumLength);
+    public int Part2() => MinimumLength(string.Concat(input));
 
     // The first length that fits is the smallest; the full length always fits.
     static int MinimumLength(string barcode) =>
@@ -25,7 +26,6 @@ public class AoC202604(string[] input, TextWriter writer)
         }
         return true;
     }
-    public int Part2() => MinimumLength(string.Concat(input));
 }
 
 public class AoC202604Tests(ITestOutputHelper output)
