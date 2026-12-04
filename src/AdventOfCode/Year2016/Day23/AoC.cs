@@ -102,7 +102,6 @@ namespace AdventOfCode.Year2016.Day23
             int steps = 0;
             var i = 0;
 
-            var before = Memory;
             while (i < instructions.Length)
             {
                 (var instruction, var first, var second) = instructions[i];
@@ -146,7 +145,6 @@ namespace AdventOfCode.Year2016.Day23
                     logged++;
                 }
             }
-            Console.WriteLine($"{before} -> {Memory}");
             return memory['a'];
 
         }
