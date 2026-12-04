@@ -81,6 +81,7 @@ static class TableFactory
             ResultStatus.Ok => $"[green]{status.GetDisplayName()}[/]",
             ResultStatus.Failed => $"[red]{status.GetDisplayName()}[/]",
             ResultStatus.NotImplemented => $"[yellow]{status.GetDisplayName()}[/]",
+            ResultStatus.NotRun => $"[yellow]{status.GetDisplayName()}[/]",
             ResultStatus.AnsweredButNotImplemented => $"[red]{status.GetDisplayName()}[/]",
             ResultStatus.Unknown => $"[yellow]{status.GetDisplayName()}[/]",
             _ => status.GetDisplayName()

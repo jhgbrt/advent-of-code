@@ -12,7 +12,7 @@ class Report(IPuzzleManager manager, IInputOutputService io) : AsyncCommand<Repo
 {
     public class Settings : CommandSettings
     {
-        [Description($"Filter by status. Valid values: {nameof(ResultStatus.NotImplemented)}, {nameof(ResultStatus.AnsweredButNotImplemented)}, {nameof(ResultStatus.Failed)}")]
+        [Description($"Filter by status. Valid values: {nameof(ResultStatus.NotImplemented)}, {nameof(ResultStatus.AnsweredButNotImplemented)}, {nameof(ResultStatus.NotRun)}, {nameof(ResultStatus.Failed)}")]
         [CommandOption("--status")]
         public ResultStatus? status { get; set; }
         [Description("Only include entries for puzzles that take longer than the indicated number of seconds")]

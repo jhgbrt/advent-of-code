@@ -34,6 +34,7 @@ record PuzzleResultStatus(Puzzle puzzle, DayResult result)
         ResultStatus.Failed => ("FAILED", ConsoleColor.Red, $" - part {part}: expected {answer} but was {result}"),
         ResultStatus.AnsweredButNotImplemented => ("ERROR", ConsoleColor.Red, $" - part {part} answered, but no implementation found"),
         ResultStatus.NotImplemented => ("NOTIMPLEMENTED", ConsoleColor.Yellow, ""),
+        ResultStatus.NotRun => ("NOTRUN", ConsoleColor.Yellow, $" - part {part} has no stored result: run it first"),
         ResultStatus.Unknown => ("UNKNOWN", ConsoleColor.Yellow, $" - post answer for part {part} to verify"),
         ResultStatus.Ok => ("OK", ConsoleColor.Green, ""),
         _ => throw new NotImplementedException($"{status} is an unhandled result status")

@@ -23,6 +23,7 @@ class DayResult : IHavePuzzleKey
     }
 
     public static DayResult NotImplemented(PuzzleKey key) => new DayResult(key, Result.Empty, Result.Empty);
+    public static DayResult NotRun(PuzzleKey key) => new DayResult(key, Result.NotRun, Result.NotRun);
     public TimeSpan Elapsed { get; init; }
 
     public override string ToString()
