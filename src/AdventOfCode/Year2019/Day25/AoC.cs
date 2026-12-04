@@ -362,7 +362,7 @@ partial class Day25Solver
 
 public class AoC201925Tests(ITestOutputHelper output)
 {
-    [Fact]
+    [InputFact]
     public void Part1()
     {
         var aoc = new AoC201925();

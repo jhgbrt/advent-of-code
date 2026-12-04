@@ -12,7 +12,9 @@ leave the thinking to them.
 ## Repository
 
 - `src/AdventOfCode/YearYYYY/DayDD/aoc.cs`: one solution per day, with its xunit tests in the
-  same file. `input.txt` and `puzzle.md` sit next to it and are gitignored.
+  same file. `input.txt` and `puzzle.md` sit next to it and are gitignored. Unit tests must not
+  depend on `input.txt`: a test that reads it uses `[InputFact]`/`[InputTheory]` (in `Common`),
+  which skip it when the file is missing. Never hard-code absolute paths.
 - `src/AdventOfCode/Common`: shared helpers: `Read` (`InputLines()`, `SampleLines(n)`, ...),
   `Grid`, `Coordinate`, `LinqExtensions` (`Product()`, ...), `RegexHelper`
   (`regex.As<T>(line)`), `TestWriter`.

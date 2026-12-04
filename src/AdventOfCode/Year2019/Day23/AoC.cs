@@ -259,14 +259,14 @@ public class AoC201923Tests
         sut = new AoC201923(input);
     }
     
-    [Fact]
+    [InputFact]
     public void TestPart1()
     {
         var result = sut.Part1();
         Assert.Equal(23259, result);
     }
     
-    [Fact]
+    [InputFact]
     public void TestPart2()
     {
         var result = sut.Part2();

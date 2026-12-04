@@ -370,10 +370,10 @@ public class AoC202509Tests
         Assert.False(polygon.IsValid(rectangle));
     }
 
-    [Fact]
+    [InputFact]
     public void AnalyzeInput_AllCoordinatesAreCornersOfPolygon()
     {
-        var input = File.ReadAllLines("D:\\dev\\jhgbrt\\advent-of-code\\src\\AdventOfCode\\Year2025\\Day09\\input.txt").Select(l => Coordinate.Parse(l.AsSpan())).ToArray();
+        var input = Read.InputLines().Select(l => Coordinate.Parse(l.AsSpan())).ToArray();
         for (int i = 0; i < input.Length - 1; i++)
         {
             var a = input[i];
