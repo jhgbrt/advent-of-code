@@ -33,7 +33,9 @@ Build and test from `src`:
 ## Preparing a new puzzle
 
 When the user asks to initialize a puzzle, or asks what today's puzzle is and the day doesn't
-exist yet, do all of this in one go, then explain the puzzle, report what you set up and stop:
+exist yet, do all of this in one go, then explain the puzzle, report what you set up and stop. Explain the
+puzzle in plain words and short sections (input, rules, question, one worked example), not as
+a dense summary or a formula:
 
 1. Initialize the day. Pick a template when the user names one or the input obviously fits it:
    a character grid → `Grid`, one structured record per line → `Regex`, Intcode → `IntCode`.
