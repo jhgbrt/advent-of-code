@@ -8,10 +8,11 @@ public class AoC202604(string[] input, TextWriter writer)
 
     static int MinimumLength(string barcode)
     {
+        var buffer = new char[barcode.Length];
         outer: for (var length = 1; length < barcode.Length; length++)
         {
             // The first letter seen in each slot; '\0' means none yet.
-            Span<char> slots = stackalloc char[length];
+            var slots = buffer.AsSpan(0, length);
             slots.Clear();
             for (var n = 0; n < barcode.Length; n++)
             {
@@ -25,17 +26,12 @@ public class AoC202604(string[] input, TextWriter writer)
         }
         return barcode.Length;
     }
-    public int Part2() => -1;
+    public int Part2() => MinimumLength(string.Concat(input));
 }
 
-public class AoC202604Tests
+public class AoC202604Tests(ITestOutputHelper output)
 {
-    private readonly AoC202604 sut;
-    public AoC202604Tests(ITestOutputHelper output)
-    {
-        var input = Read.SampleLines();
-        sut = new AoC202604(input, new TestWriter(output));
-    }
+    private readonly AoC202604 sut = new(Read.SampleLines(), new TestWriter(output));
 
     [Fact]
     public void TestParsing()
@@ -55,6 +51,7 @@ public class AoC202604Tests
     [Fact]
     public void TestPart2()
     {
-        Assert.Equal(-1, sut.Part2());
+        var sut = new AoC202604(Read.SampleLines(1), new TestWriter(output));
+        Assert.Equal(16, sut.Part2());
     }
 }
