@@ -4,10 +4,26 @@ public class AoC202604(string[] input, TextWriter writer)
 {
     public AoC202604() : this(Read.InputLines(), Console.Out) {}
 
-    public int Part1()
-    {
+    public int Part1() => input.Sum(MinimumLength);
 
-        return -1;
+    static int MinimumLength(string barcode)
+    {
+        outer: for (var length = 1; length < barcode.Length; length++)
+        {
+            // The first letter seen in each slot; '\0' means none yet.
+            Span<char> slots = stackalloc char[length];
+            slots.Clear();
+            for (var n = 0; n < barcode.Length; n++)
+            {
+                var c = barcode[n];
+                if (c == '?') continue;
+                ref var slot = ref slots[n % length];
+                if (slot == '\0') slot = c;
+                else if (slot != c) continue outer; // conflict: try the next length
+            }
+            return length; // no conflict: the first length that works is the smallest
+        }
+        return barcode.Length;
     }
     public int Part2() => -1;
 }
