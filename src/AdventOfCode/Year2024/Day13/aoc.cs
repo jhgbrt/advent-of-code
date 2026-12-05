@@ -1,5 +1,3 @@
-using Z3.Linq;
-
 namespace AdventOfCode.Year2024.Day13;
 
 public class AoC202413(Stream input)
@@ -40,13 +38,26 @@ readonly record struct Machine(Delta A, Delta B, Coordinate Prize)
     public long Solve(Delta delta)
     {
         var ((dxa, dya), (dxb, dyb), (x, y)) = (A, B, Prize + delta);
-        using var z3 = new Z3Context();
-        var theorem = from _ in z3.NewTheorem<(long a, long b)>()
-                      where _.a * dxa + _.b * dxb == x
-                      where _.a * dya + _.b * dyb == y
-                      orderby 3 * _.a + _.b descending
-                      select _;
-        (long a, long b) = theorem.Solve();
+
+        // Solve the 2x2 system with Cramer's rule.
+        // dxa*a + dxb*b = x
+        // dya*a + dyb*b = y
+        long det = dxa * dyb - dya * dxb;
+        if (det == 0) return 0;
+
+        long numA = x * dyb - y * dxb;
+        long numB = y * dxa - x * dya;
+
+        if (numA % det != 0 || numB % det != 0) return 0;
+
+        long a = numA / det;
+        long b = numB / det;
+
+        if (a < 0 || b < 0) return 0;
+
+        // Part 1 constraint: at most 100 presses of each button (delta=0 in Part1).
+        if (delta == Delta.Zero && (a > 100 || b > 100)) return 0;
+
         return 3 * a + b;
     }
 }

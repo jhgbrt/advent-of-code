@@ -7,59 +7,46 @@ public class AoC201805
     public object Part1() => Part1(input);
     public object Part2() => Part2(input);
 
-    public static int Part1(string input) => React(new StringBuilder(input), input, null);
-
-    private static int React(StringBuilder sb, string input, char? ignore)
-    {
-        sb.Clear().Append(input);
-        var length = sb.Length;
-        sb = React(sb, ignore);
-        while (sb.Length < length)
-        {
-            length = sb.Length;
-            sb = React(sb, ignore);
-        }
-        var result = sb.Length;
-        sb.Clear();
-        return result;
-    }
-
-    private static StringBuilder React(StringBuilder input, char? ignore)
-    {
-        var i = 0;
-        while (i < input.Length - 1)
-        {
-            // char arithmetic turns out to be much faster than ToLowerInvariant/ToUpperInvariant
-            var diff = 'a' - 'A';
-            var c1 = input[i];
-            var c2 = input[i + 1];
-
-            //if (c1 == ignore || char.ToLowerInvariant(c1) == ignore)
-            if (c1 == ignore || (c1 + diff) == ignore)
-            {
-                input.Remove(i, 1);
-                continue;
-            }
-            //if (c1 != c2 && char.ToUpperInvariant(c1) == char.ToUpperInvariant(c2))
-            if (c1 != c2 && Math.Abs(c1 - c2) == diff)
-            {
-                input.Remove(i, 2);
-            }
-            else
-            {
-                i++;
-            }
-        }
-        return input;
-    }
+    public static int Part1(string input) => React(input.AsSpan(), ignoreLower: '\0');
 
     public static int Part2(string input)
     {
-        var sb = new StringBuilder();
-        var query = from c in Enumerable.Range('a', 26)
-                    let length = React(sb, input, (char)c)
-                    orderby length
-                    select length;
-        return query.First();
+        int best = int.MaxValue;
+        var span = input.AsSpan();
+        for (char c = 'a'; c <= 'z'; c++)
+        {
+            var len = React(span, c);
+            if (len < best) best = len;
+        }
+        return best;
+    }
+
+    static int React(ReadOnlySpan<char> input, char ignoreLower)
+    {
+        // stack-based reaction, O(n)
+        Span<char> stack = input.Length <= 4096 ? stackalloc char[input.Length] : new char[input.Length];
+        int top = 0;
+
+        for (int i = 0; i < input.Length; i++)
+        {
+            var c = input[i];
+
+            if (ignoreLower != '\0')
+            {
+                var lower = (char)(c | (char)0x20);
+                if (lower == ignoreLower) continue;
+            }
+
+            if (top > 0 && ((stack[top - 1] ^ c) == 32))
+            {
+                top--;
+            }
+            else
+            {
+                stack[top++] = c;
+            }
+        }
+
+        return top;
     }
 }

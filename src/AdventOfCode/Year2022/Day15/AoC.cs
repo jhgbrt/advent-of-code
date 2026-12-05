@@ -24,7 +24,7 @@ public class AoC202215
                            select intersection.Value).Merge().Sum(r => r.end - r.start);
 
     public long Part2() => (
-            from y in Range(1, max - 1)
+            from y in Enumerable.Range(1, max - 1).AsParallel()
             let ranges = (
                 from item in list
                 let sensor = item.sensor

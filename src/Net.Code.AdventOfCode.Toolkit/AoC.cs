@@ -47,21 +47,30 @@ public static class AoC
         )
     {
         string? loglevel = null;
+        bool noAnsi = false;
         for (int i = 0; i < args.Length; i++)
         {
             if (args[i].StartsWith("--loglevel="))
             {
                 loglevel = args[i].Split('=')[1];
-                break;
             }
             else if (args[i] == "--loglevel" && i < args.Length - 1)
             {
                 loglevel = args[i + 1];
-                break;
+            }
+            else if (args[i] is "--no-ansi" or "--plain" or "--no-color")
+            {
+                noAnsi = true;
             }
         }
 
         var debug = args.Contains("--debug");
+        
+        // Auto-detect non-ANSI environments when output is redirected or NO_COLOR is set
+        if (noAnsi || (Console.IsOutputRedirected || Environment.GetEnvironmentVariable("NO_COLOR") is not null))
+        {
+            AnsiConsole.Profile.Capabilities.Ansi = false;
+        }
 
         var services = await InitializeServicesAsync(
             resolver,
@@ -170,6 +179,10 @@ public static class AoC
 
         services.AddTransient<AoCLogic>();
         services.AddSingleton(clock ?? SystemClock.Instance);
+        
+        // Register IAnsiConsole so it can be injected
+        services.AddSingleton<IAnsiConsole>(sp => AnsiConsole.Console);
+        
         services.AddSingleton(io ?? new InputOutputService());
 
         if (aocDbContext is not null)

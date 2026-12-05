@@ -1,4 +1,4 @@
-using Net.Code.AdventOfCode.Toolkit.Core;
+﻿using Net.Code.AdventOfCode.Toolkit.Core;
 using Net.Code.AdventOfCode.Toolkit.Infrastructure;
 
 using NodaTime;
@@ -130,13 +130,8 @@ public class IntegrationTests(ITestOutputHelper output, DateTime Now, (int year,
         if (!year.HasValue) year = Year;
         if (!day.HasValue) day = Day;
 
-        IEnumerable<(HttpMethod, string, HttpStatusCode, string)> http = [
-              (HttpMethod.Get, "2015/day/4/input", HttpStatusCode.OK, string.Empty)
-            , (HttpMethod.Get, $"{year}/day/{day}", HttpStatusCode.OK, TestContent.HtmlContentNoAnswers)
-            , (HttpMethod.Get, $"{year}/day/{day}/input", HttpStatusCode.OK, "input")
-            ];
-
-        return Do(Args("show", year, day), http);
+        // show only renders the stored puzzle; it never calls the site
+        return Do(Args("show", year, day), []);
     }
 
     public class DuringAdvent_OnDayOfPuzzle(ITestOutputHelper output) 
@@ -209,6 +204,7 @@ public class IntegrationTests(ITestOutputHelper output, DateTime Now, (int year,
         [Fact]
         public async Task TestShow()
         {
+            await Init();
             var result = await Show();
             Assert.Equal(0, result);
         }
@@ -276,6 +272,7 @@ public class IntegrationTests(ITestOutputHelper output, DateTime Now, (int year,
         [Fact]
         public async Task TestShow()
         {
+            await Init(Year, Day);
             var result = await Show(Year, Day);
             Assert.Equal(0, result);
         }
@@ -351,6 +348,7 @@ public class IntegrationTests(ITestOutputHelper output, DateTime Now, (int year,
         [Fact]
         public async Task TestShow()
         {
+            await Init(Year, Day);
             var result = await Show(Year, Day);
             Assert.Equal(0, result);
         }

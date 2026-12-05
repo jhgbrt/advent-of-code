@@ -7,12 +7,15 @@ using NodaTime;
 
 using NSubstitute;
 
+using Spectre.Console;
 using Spectre.Console.Cli;
 
 namespace Net.Code.AdventOfCode.Toolkit.UnitTests;
 
 public class CommandTests
 {
+    static IAnsiConsole CreateConsole() => AnsiConsole.Create(new AnsiConsoleSettings { Out = new AnsiConsoleOutput(TextWriter.Null) });
+
     static readonly CancellationToken ct = CancellationToken.None;
     const int Year = 2021;
     const int Day = 26;
@@ -37,7 +40,7 @@ public class CommandTests
     public async Task Leaderboard_WithId()
     {
         var manager = CreateLeaderboardManager();
-        var run = new Leaderboard(manager, Substitute.For<IInputOutputService>(), AoCLogic, Clock);
+        var run = new Leaderboard(manager, Substitute.For<IInputOutputService>(), AoCLogic, Clock, CreateConsole());
         await run.ExecuteAsync(new CommandContext([], Substitute.For<IRemainingArguments>(), "leaderboard", default), new Leaderboard.Settings { year = 2021, id = 123 }, CancellationToken.None);
         await manager.Received(1).GetLeaderboardAsync(123, Year);
 
@@ -47,7 +50,7 @@ public class CommandTests
     public async Task Leaderboard_NoId()
     {
         var manager = CreateLeaderboardManager();
-        var run = new Leaderboard(manager, Substitute.For<IInputOutputService>(), AoCLogic, Clock);
+        var run = new Leaderboard(manager, Substitute.For<IInputOutputService>(), AoCLogic, Clock, CreateConsole());
         await run.ExecuteAsync(new CommandContext([], Substitute.For<IRemainingArguments>(), "leaderboard", default), new Leaderboard.Settings { year = 2021 }, CancellationToken.None);
         await manager.Received(1).GetLeaderboardAsync(123, Year);
     }
@@ -55,7 +58,7 @@ public class CommandTests
     public async Task Leaderboard_All()
     {
         var manager = CreateLeaderboardManager();
-        var run = new Leaderboard(manager, Substitute.For<IInputOutputService>(), AoCLogic, Clock);
+        var run = new Leaderboard(manager, Substitute.For<IInputOutputService>(), AoCLogic, Clock, CreateConsole());
         await run.ExecuteAsync(new CommandContext([], Substitute.For<IRemainingArguments>(), "leaderboard", default), new Leaderboard.Settings { year = 2021, all = true }, CancellationToken.None);
         await manager.Received().GetLeaderboardsAsync(123, Arg.Any<IEnumerable<int>>());
     }
@@ -146,7 +149,7 @@ public class CommandTests
     public async Task Report()
     {
         var manager = CreatePuzzleManager();
-        var run = new Report(manager, Substitute.For<IInputOutputService>());
+        var run = new Report(manager, Substitute.For<IInputOutputService>(), CreateConsole());
         await run.ExecuteAsync(new CommandContext([], Substitute.For<IRemainingArguments>(), "report", default), new(), CancellationToken.None);
         await manager.Received().GetPuzzleResults(Arg.Any<int?>(), Arg.Any<TimeSpan?>());
     }
@@ -208,7 +211,7 @@ public class PuzzleTests
     [Fact]
     public void CreateAnswer_WhenPuzzleIsCompleted_Throws()
     {
-        var puzzle = new Puzzle(new(2015, 1), "input", string.Empty, new Answer("a", "b"), Status.Completed, string.Empty);
+        var puzzle = new Puzzle(new(2015, 1), "input", string.Empty, new Answer("a", "b"), Core.Status.Completed, string.Empty);
         Assert.Throws<AlreadyCompletedException>(() => puzzle.CreateAnswer("any"));
     }
 

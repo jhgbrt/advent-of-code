@@ -11,7 +11,7 @@ using System.ComponentModel;
 namespace Net.Code.AdventOfCode.Toolkit.Commands;
 
 [Description("Show some stats from the configured private leaderboard. ")]
-class Leaderboard(ILeaderboardManager manager, IInputOutputService io, AoCLogic logic, IClock clock) : AsyncCommand<Leaderboard.Settings>
+class Leaderboard(ILeaderboardManager manager, IInputOutputService io, AoCLogic logic, IClock clock, IAnsiConsole console) : AsyncCommand<Leaderboard.Settings>
 {
     public class Settings : CommandSettings
     {
@@ -54,7 +54,7 @@ class Leaderboard(ILeaderboardManager manager, IInputOutputService io, AoCLogic 
                 orderby e.score descending, e.stars descending
                 select e;
 
-        var table = q.ToTable();
+        var table = q.ToTable(!console.Profile.Capabilities.Ansi);
         io.Write(table);
                           
 

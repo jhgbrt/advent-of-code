@@ -8,15 +8,24 @@ public class AoC202015
 
     internal static long Run(int[] input, int max)
     {
-        var dic = input.Select((n, i) => (n, i)).ToDictionary(x => x.n, x => (turn_1: x.i, turn_2: x.i));
-        int last = input.Last();
-        for (var i = input.Length; i < max; i++)
+        // Use array instead of dictionary - much faster for dense integer keys
+        var lastSeen = new int[max];
+        Array.Fill(lastSeen, -1);
+        
+        for (int i = 0; i < input.Length - 1; i++)
         {
-            var next = dic[last].turn_1 - dic[last].turn_2;
-            var previous = dic.ContainsKey(next) ? dic[next].turn_1 : i;
-            dic[next] = (i, previous);
-            last = next;
+            lastSeen[input[i]] = i;
         }
+        
+        int last = input[^1];
+        
+        for (int i = input.Length - 1; i < max - 1; i++)
+        {
+            int prev = lastSeen[last];
+            lastSeen[last] = i;
+            last = prev == -1 ? 0 : i - prev;
+        }
+        
         return last;
     }
 }

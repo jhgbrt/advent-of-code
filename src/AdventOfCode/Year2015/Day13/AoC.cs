@@ -22,10 +22,15 @@ public partial class AoC201513
     {
         var distances = edges.ToDictionary(e => (e.Source, e.Target), e => e.Points);
 
-        return vertices.GetPermutations(vertices.Count)
+        // For a circular table, we can fix one person's position (rotational symmetry)
+        var first = vertices.First();
+        var remaining = vertices.Skip(1).ToList();
+        
+        return remaining.GetPermutations(remaining.Count)
             .Max(p =>
             {
-                var circle = p.Append(p.First());
+                var arrangement = new[] { first }.Concat(p).ToList();
+                var circle = arrangement.Append(arrangement[0]);
                 var path = circle.Zip(circle.Skip(1));
                 return path.Sum(p => distances[(p.First, p.Second)]) + path.Sum(p => distances[(p.Second, p.First)]);
             });

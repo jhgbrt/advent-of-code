@@ -36,7 +36,29 @@ record struct Rectangle(Coordinate TopLeft, Coordinate BottomRight)
     public Coordinate TopRight => BottomRight with { y = TopLeft.y };
 
     // check if this rectangle is crossed by the given edge
-    public bool Intersects(Edge edge) => Edges.Any(edge.Crosses);
+    public bool Intersects(Edge edge)
+    {
+        // Check against top edge
+        if (edge.Crosses(new Edge(TopLeft, TopRight)))
+            return true;
+        // Check against right edge
+        if (edge.Crosses(new Edge(TopRight, BottomRight)))
+            return true;
+        // Check against bottom edge
+        if (edge.Crosses(new Edge(BottomRight, BottomLeft)))
+            return true;
+        // Check against left edge
+        if (edge.Crosses(new Edge(BottomLeft, TopLeft)))
+            return true;
+
+        return false;
+    }
+
+    public bool Contains(Rectangle other) =>
+        other.TopLeft.x >= TopLeft.x &&
+        other.TopLeft.y >= TopLeft.y &&
+        other.BottomRight.x <= BottomRight.x &&
+        other.BottomRight.y <= BottomRight.y;
 
     public Edge[] Edges
     {
@@ -109,7 +131,7 @@ record struct Polygon(Coordinate[] Corners)
     public HashSet<Edge> Edges
     {
         get {
-            return field ??= [.. GetEdges().OrderByDescending(e => e.Length)];
+            return field ??= [.. GetEdges()];
         }
     }
 
@@ -129,8 +151,13 @@ record struct Polygon(Coordinate[] Corners)
     // * no edges of the polygon cross into the rectangle
     public bool IsValid(Rectangle rectangle)
     {
+        // Quick bounding box check first
+        if (!BoundingBox.Contains(rectangle))
+            return false;
+
         var p = this;
 
+        // Check all four corners
         if (!p.IsInside(rectangle.TopLeft))
             return false;
         if (!p.IsInside(rectangle.BottomRight))
@@ -140,6 +167,7 @@ record struct Polygon(Coordinate[] Corners)
         if (!p.IsInside(rectangle.BottomLeft))
             return false;
 
+        // Check inner corners if rectangle is large enough
         if (rectangle.Height > 1 && rectangle.Width > 1)
         {
             if (!p.IsInside(rectangle.TopLeft + (1, 1)))
@@ -151,6 +179,8 @@ record struct Polygon(Coordinate[] Corners)
             if (!p.IsInside(rectangle.BottomLeft + (1, -1)))
                 return false;
         }
+
+        // Check edge intersections - most expensive check last
         foreach (var edge in p.Edges)
         {
             if (rectangle.Intersects(edge))
@@ -210,20 +240,17 @@ public class AoC202509(string[] input)
     public long Part2()
     {
         var polygon = new Polygon(coordinates);
-        var rectangles = (
+        
+        var rectangles = 
             from i in Range(0, coordinates.Length)
             from j in Range(i + 1, coordinates.Length - i - 1)
             let rectangle = Rectangle.FromCoordinates(coordinates[i], coordinates[j])
             orderby rectangle.Area descending
-            select rectangle
-            ).ToArray();
+            select rectangle;
 
-        return (
-            from rectangle in rectangles
-            where polygon.IsValid(rectangle)
-            select rectangle
-            ).First().Area;
-
+        return rectangles
+            .First(rectangle => polygon.IsValid(rectangle))
+            .Area;
     }
 
 }

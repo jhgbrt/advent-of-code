@@ -1,30 +1,35 @@
-﻿namespace Net.Code.AdventOfCode.Toolkit.Infrastructure;
+namespace Net.Code.AdventOfCode.Toolkit.Infrastructure;
 
 using Net.Code.AdventOfCode.Toolkit.Core;
 
 using Spectre.Console;
+using Spectre.Console.Rendering;
 
 record PuzzleReportEntry(
-    int year, int day, string answer1, string answer2,
+    string year, string day, string answer1, string answer2,
     string result1, TimeSpan elapsed1, ResultStatus status1,
     string result2, TimeSpan elapsed2, ResultStatus status2,
-    TimeSpan elapsedTotal);
+    TimeSpan elapsedTotal, long bytes1, long bytes2, long bytesTotal);
 
 static class TableFactory
 {
-    public static Table ToTable(this IEnumerable<LeaderboardEntry> entries)
+    public static Table ToTable(this IEnumerable<LeaderboardEntry> entries, bool noAnsi)
     {
         var table = new Table();
+        if (noAnsi)
+        {
+            table.Border(TableBorder.Ascii);
+        }
         table.AddColumns("rank", "member", "points", "stars", "lastStar");
 
         int n = 1;
         foreach (var line in entries)
         {
             string[] strings = [
-                n.ToString(), 
-                line.name, 
-                line.score.ToString(), 
-                line.stars.ToString(), 
+                n.ToString(),
+                line.name,
+                line.score.ToString(),
+                line.stars.ToString(),
                 line.lastStar.ToLocalTime().ToString("dd MMM yyyy HH:mm:ss") ?? string.Empty
                 ];
 
@@ -35,9 +40,13 @@ static class TableFactory
     }
 
 
-    public static Table ToTable(this IEnumerable<PuzzleReportEntry> report)
+    public static Table ToTable(this IEnumerable<PuzzleReportEntry> report, bool noAnsi)
     {
         var table = new Table();
+        if (noAnsi)
+        {
+            table.Border(TableBorder.Ascii);
+        }
 
         table.AddColumns(
             new TableColumn(nameof(PuzzleReportEntry.year)).RightAligned(),
@@ -45,10 +54,13 @@ static class TableFactory
             new TableColumn(nameof(PuzzleReportEntry.answer1)).Width(20),
             new TableColumn(nameof(PuzzleReportEntry.elapsed1)).RightAligned(),
             new TableColumn(nameof(PuzzleReportEntry.status1)).RightAligned(),
+            new TableColumn(nameof(PuzzleReportEntry.bytes1)).RightAligned(),
             new TableColumn(nameof(PuzzleReportEntry.answer2)).Width(20),
             new TableColumn(nameof(PuzzleReportEntry.elapsed2)).RightAligned(),
             new TableColumn(nameof(PuzzleReportEntry.status2)).RightAligned(),
-            new TableColumn(nameof(PuzzleReportEntry.elapsedTotal)).RightAligned()
+            new TableColumn(nameof(PuzzleReportEntry.bytes2)).RightAligned(),
+            new TableColumn(nameof(PuzzleReportEntry.elapsedTotal)).RightAligned(),
+            new TableColumn(nameof(PuzzleReportEntry.bytesTotal)).RightAligned()
             );
 
         foreach (var item in report)
@@ -59,10 +71,13 @@ static class TableFactory
                 Format(item.answer1, item.result1),
                 Format(item.elapsed1),
                 Format(item.status1),
+                Format(item.bytes1),
                 Format(item.answer2, item.result2),
                 Format(item.elapsed2),
                 Format(item.status2),
-                Format(item.elapsedTotal)
+                Format(item.bytes2),
+                Format(item.elapsedTotal),
+                Format(item.bytesTotal)
                 );
         }
         return table;
@@ -97,4 +112,32 @@ static class TableFactory
             _ => $@"[red]{t} m[/]"
         };
     }
+    static string Format(long bytes)
+    {
+        return bytes switch
+        {
+            < 1024 => $"{bytes} B",
+            < 1024 * 1024 => $"{bytes / 1024.0:F1} KB",
+            < 1024L * 1024 * 1024 => $"{bytes / (1024.0 * 1024):F1} MB",
+            _ => $"{bytes / (1024.0 * 1024 * 1024):F1} GB"
+        };
+    }
+
+    public static Renderable Render(this ReportSummary summary)
+    {
+        return new Markup($"""
+            [bold]Total puzzles:[/] {summary.totalPuzzles}
+            [bold]Total solved:[/] {summary.totalSolved}
+            [bold]Total elapsed time:[/] {Format(summary.totalElapsed)}
+            [bold]Total data processed:[/] {Format(summary.totalBytes)}
+            """);
+
+    }
 }
+
+record ReportSummary(
+    int totalPuzzles,
+    int totalSolved,
+    TimeSpan totalElapsed,
+    long totalBytes
+    );

@@ -44,6 +44,10 @@ public class AoC202219
             if (time == 0) continue;
 
             int nextTick = time - 1;
+            
+            // Upper bound pruning: theoretical maximum if we could build a geode robot every turn
+            int theoreticalMax = state.resources.geode + (state.robots.geode * time) + (time * (time - 1) / 2);
+            if (theoreticalMax <= max) continue;
 
             state = state with
             {
