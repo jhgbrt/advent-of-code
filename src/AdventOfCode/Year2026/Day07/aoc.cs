@@ -4,7 +4,32 @@ public class AoC202607(string[] input, TextWriter writer)
     public AoC202607():this(Read.InputLines(), Console.Out) {}
     internal ImmutableArray<Instruction> Instructions = [.. input.Select(Instruction.Parse)];
 
-    public string Part1() => "-1";
+    ILookup<string, Instruction> ByName => field ??= Instructions.ToLookup(i => i.Name);
+
+    public string Part1()
+    {
+        var p = GetLocation("SHOVEL") ?? throw new InvalidOperationException("SHOVEL cannot be resolved");
+        return $"{p.x},{p.y}";
+    }
+
+    // The first description of name that resolves, or null when none does.
+    Coordinate? GetLocation(string name)
+    {
+        foreach (var instruction in ByName[name])
+            if (Resolve(instruction) is { } location)
+                return location;
+        return null;
+    }
+
+    Coordinate? Resolve(Instruction instruction) => instruction switch
+    {
+        At at => at.Position,
+        Between b => (GetLocation(b.A), GetLocation(b.B)) is ({ } a, { } c) ? Middle(a, c) : null,
+        From f => GetLocation(f.Other) is { } o ? o + (f.Dx, f.Dy) : null,
+        _ => null
+    };
+
+    static Coordinate Middle(Coordinate a, Coordinate b) => new((a.x + b.x) / 2, (a.y + b.y) / 2);
     public string Part2() => "-1";
 }
 
