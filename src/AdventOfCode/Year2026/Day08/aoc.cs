@@ -13,29 +13,8 @@ public class AoC202608(string seed, int start, int length, TextWriter writer)
     internal int Start => start;
     internal int Length => length;
 
-    /*
-        Step 11:
-
-seed   abcde (5)
-
-start  60
-length  8
-
-        0        1         2         3         4         5         6         7         8         9
-pos     123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890
-
-step         1234567890123456789012345
-pos          1324321543216543217654321
-        abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccd
-                  ^^^^^^^^^^^                                       vvvvvvvvvvv
-        abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccdceacbedeacc
-    */
-
-
-    public string Part1()
-    {
-        return Calculate(0);
-    }
+    public string Part1() => Calculate(0);
+    public string Part2() => Calculate(100000000000000);
 
     private string Calculate(long offset)
     {
@@ -48,20 +27,13 @@ pos          1324321543216543217654321
             {
                 // largest n such that 1 + 2 + ... + n <= s
                 var n = (long)Floor((Sqrt(1 + 8 * (s - seed.Length)) - 1) / 2);
-                var start = seed.Length + n * (n + 1) / 2;
-                var k = s - start;
-                s = 2 * n - k;
-
+                s = 2 * n - (s - (seed.Length + n * (n + 1) / 2));
             }
             sb.Append(seed[(int)s]);
         }
         return sb.ToString();
     }
 
-    public string Part2()
-    {
-        return Calculate(100000000000000);
-    }
 }
 
 public class AoC202608Tests
