@@ -62,7 +62,9 @@ a dense summary or a formula:
 - **Don't solve the puzzle** unless the user asks. Explaining what the puzzle asks is fine.
 - **Don't point out traps** (overflow, ties, edge cases the sample misses), neither when
   setting up nor when reviewing. Finding them is part of the exercise.
-- **Reviewing a solution**: run the day's tests and the solution on the real input, and report
+- **Reviewing a solution**: first read the current code, since the user may not have saved yet.
+  If it can't work as saved (an unchanged file, an empty loop body, a loop that never ends),
+  say so instead of running it. Otherwise run the day's tests and the solution on the real input, and report
   the facts: pass/fail, actual vs expected, compile errors. If an answer is rejected, say so and
   wait. Don't rewrite the user's logic unless asked.
 - **Hints, only when the user is stuck**: they say so, ask for a hint, or keep hitting the same
