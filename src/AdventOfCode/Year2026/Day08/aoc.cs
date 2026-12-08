@@ -13,10 +13,23 @@ public class AoC202608(string seed, int start, int length, TextWriter writer)
     internal int Start => start;
     internal int Length => length;
 
+
     public string Part1()
     {
+        StringBuilder sb = new StringBuilder(seed);
 
-        return "";
+        var n = 1;
+        while (sb.Length < Start + Length)
+        {
+            var part = sb.ToString().AsSpan()[(n - 1)..(2 * n - 1)];
+            for (int i = n - 1; i >= 0; i--)
+            {
+                sb.Append(part[i]);
+            }
+            n++;
+        }
+
+        return sb.ToString()[(Start-1)..(Start-1+Length)];
     }
     public int Part2() => -1;
 }
