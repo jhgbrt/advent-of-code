@@ -13,25 +13,55 @@ public class AoC202608(string seed, int start, int length, TextWriter writer)
     internal int Start => start;
     internal int Length => length;
 
+    /*
+        Step 11:
+
+seed   abcde (5)
+
+start  60
+length  8
+
+        0        1         2         3         4         5         6         7         8         9
+pos     123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890
+
+step         1234567890123456789012345
+pos          1324321543216543217654321
+        abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccd
+                  ^^^^^^^^^^^                                       vvvvvvvvvvv
+        abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccdceacbedeacc
+    */
+
 
     public string Part1()
     {
-        StringBuilder sb = new StringBuilder(seed);
-
-        var n = 1;
-        while (sb.Length < Start + Length)
-        {
-            var part = sb.ToString().AsSpan()[(n - 1)..(2 * n - 1)];
-            for (int i = n - 1; i >= 0; i--)
-            {
-                sb.Append(part[i]);
-            }
-            n++;
-        }
-
-        return sb.ToString()[(Start-1)..(Start-1+Length)];
+        return Calculate(0);
     }
-    public int Part2() => -1;
+
+    private string Calculate(long offset)
+    {
+        var sb = new StringBuilder(length);
+        for (var i = 0; i < length; i++)
+        {
+            var p = Start + offset - 1 + i;
+            var s = p;
+            while (s >= seed.Length)
+            {
+                // largest n such that 1 + 2 + ... + n <= s
+                var n = (long)Floor((Sqrt(1 + 8 * (s - seed.Length)) - 1) / 2);
+                var start = seed.Length + n * (n + 1) / 2;
+                var k = s - start;
+                s = 2 * n - k;
+
+            }
+            sb.Append(seed[(int)s]);
+        }
+        return sb.ToString();
+    }
+
+    public string Part2()
+    {
+        return Calculate(100000000000000);
+    }
 }
 
 public class AoC202608Tests
@@ -60,6 +90,6 @@ public class AoC202608Tests
     [Fact]
     public void TestPart2()
     {
-        Assert.Equal(-1, sut.Part2());
+        Assert.Equal("edebcaac", sut.Part2());
     }
 }
